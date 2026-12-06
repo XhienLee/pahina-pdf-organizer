@@ -37,6 +37,10 @@ those pages go into the new PDF.
 **Remove pages.** Press the bin icon on a page, or select several pages and press
 **Remove selected**. Mistake? Press Ctrl+Z (Cmd+Z on a Mac).
 
+**Reorder pages.** Drag a page with the mouse. On a touch screen, press and hold
+a page for half a second until it lifts, then drag. You can also use the arrow
+buttons, or **Reverse order** to flip everything.
+
 **Rotate pages.** Press the rotate icon on a page, or select several and press
 **Rotate selected**. Each press turns 90°.
 
@@ -108,7 +112,8 @@ can't be undone: remove their pages instead.
 - Very large PDFs, or High resolution image export, can run out of memory on
   older phones and laptops. Try Standard quality, or work on fewer pages.
 - Compression only shrinks JPEG-type images.
-- Dragging pages needs a mouse. On a touch screen, use the arrow buttons.
+- On a touch screen, press and hold a page for half a second, then drag it to
+  reorder. The arrow buttons also work.
 - Not included: signing, crop, redact, adding a password.
 
 ## Privacy
@@ -171,7 +176,12 @@ Then change three things:
 
 Run the localhost command again. It now works with no internet.
 
+OCR is the exception. It loads Tesseract.js and its language data from a public
+server the first time you press Start, so it needs internet until you host those
+files yourself.
+
 ## Credits
 
-Built with [pdf-lib](https://pdf-lib.js.org/) and [pdf.js](https://mozilla.github.io/pdf.js/).
+Built with [pdf-lib](https://pdf-lib.js.org/), [pdf.js](https://mozilla.github.io/pdf.js/)
+and [Tesseract.js](https://tesseract.projectnaptha.com/) (for OCR).
 Check each library's license before you redistribute them.

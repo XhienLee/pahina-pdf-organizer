@@ -735,4 +735,6 @@ button {
 .dock .adds label.fld input{flex:0 1 190px}
 .ocrctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ocrctl select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:#14213d}
-img{-webkit-user-drag:none;user-select:none}
+img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.st.target{outline:3px solid var(--blue);outline-offset:2px}
+#helpview h2.grp{font-size:1.15rem;margin:14px 0 0;color:var(--mute)}

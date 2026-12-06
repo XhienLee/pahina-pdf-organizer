@@ -466,6 +466,10 @@
     render();
   });
   $("#grid").addEventListener("dragstart", function (e) {
+    if (lastType === "touch") {
+      e.preventDefault();
+      return;
+    }
     var c = e.target.closest(".card");
     if (!c) return;
     dragId = c.dataset.id;
@@ -882,6 +886,10 @@
     }
   };
   $("#strip").addEventListener("dragstart", function (e) {
+    if (lastType === "touch") {
+      e.preventDefault();
+      return;
+    }
     var b = e.target.closest(".st");
     if (!b) return;
     dragId = b.dataset.id;
@@ -910,6 +918,154 @@
     dragId = null;
     render();
   });
+  var lp = null,
+    lastType = "mouse",
+    lpSuppress = 0;
+  document.addEventListener(
+    "pointerdown",
+    function (e) {
+      lastType = e.pointerType;
+    },
+    true,
+  );
+  function clearTargets() {
+    document.querySelectorAll(".target").forEach(function (x) {
+      x.classList.remove("target");
+    });
+  }
+  function lpOver(x, y) {
+    var el = document.elementFromPoint(x, y),
+      t = el && el.closest(lp.sel);
+    clearTargets();
+    lp.over = t && t.dataset.id != lp.id ? t : null;
+    if (lp.over) lp.over.classList.add("target");
+  }
+  function lpEnd(commit) {
+    if (!lp) return;
+    var L = lp;
+    lp = null;
+    clearTimeout(L.t);
+    clearInterval(L.iv);
+    if (L.ghost) L.ghost.remove();
+    if (L.el) L.el.style.opacity = "";
+    clearTargets();
+    if (!L.active) return;
+    lpSuppress = Date.now();
+    if (!commit || !L.over) return;
+    var from = idx(L.id),
+      to = idx(L.over.dataset.id);
+    if (from < 0 || to < 0) return;
+    if (L.sel === ".st") {
+      var cp = pages[cur];
+      move(from, to);
+      cur = pages.indexOf(cp);
+      render();
+    } else move(from, to);
+  }
+  function lpPick() {
+    if (!lp) return;
+    lp.active = true;
+    var r = lp.el.getBoundingClientRect(),
+      g = lp.el.cloneNode(true);
+    g.style.cssText =
+      "position:fixed;left:" +
+      r.left +
+      "px;top:" +
+      r.top +
+      "px;width:" +
+      r.width +
+      "px;height:" +
+      r.height +
+      "px;opacity:.88;pointer-events:none;z-index:40;transform:scale(1.05);box-shadow:0 12px 32px rgba(0,0,0,.35)";
+    document.body.appendChild(g);
+    lp.ghost = g;
+    lp.dx = lp.x - r.left;
+    lp.dy = lp.y - r.top;
+    lp.el.style.opacity = 0.35;
+    try {
+      if (navigator.vibrate) navigator.vibrate(15);
+    } catch (_) {}
+    lp.iv = setInterval(function () {
+      if (!lp || !lp.active) return;
+      var x = lp.cx,
+        y = lp.cy,
+        s = $("#strip");
+      if (y < 90) window.scrollBy(0, -14);
+      else if (y > window.innerHeight - 90) window.scrollBy(0, 14);
+      if (lp.sel === ".st") {
+        var b = s.getBoundingClientRect();
+        if (window.innerWidth <= 700) {
+          if (x < b.left + 50) s.scrollLeft -= 14;
+          else if (x > b.right - 50) s.scrollLeft += 14;
+        } else if (y < b.top + 50) s.scrollTop -= 14;
+        else if (y > b.bottom - 50) s.scrollTop += 14;
+      }
+    }, 30);
+  }
+  function lpStart(e, sel) {
+    if (e.pointerType !== "touch" || lp) return;
+    var el = e.target.closest(sel);
+    if (!el || e.target.closest("button[data-a]")) return;
+    lp = {
+      el: el,
+      sel: sel,
+      id: el.dataset.id,
+      x: e.clientX,
+      y: e.clientY,
+      cx: e.clientX,
+      cy: e.clientY,
+      pid: e.pointerId,
+      active: false,
+      over: null,
+    };
+    lp.t = setTimeout(lpPick, 450);
+  }
+  $("#grid").addEventListener("pointerdown", function (e) {
+    lpStart(e, ".card");
+  });
+  $("#strip").addEventListener("pointerdown", function (e) {
+    lpStart(e, ".st");
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!lp || e.pointerId !== lp.pid) return;
+    lp.cx = e.clientX;
+    lp.cy = e.clientY;
+    if (!lp.active) {
+      if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpEnd(false);
+      return;
+    }
+    lp.ghost.style.left = e.clientX - lp.dx + "px";
+    lp.ghost.style.top = e.clientY - lp.dy + "px";
+    lpOver(e.clientX, e.clientY);
+  });
+  document.addEventListener("pointerup", function (e) {
+    if (!lp || e.pointerId !== lp.pid) return;
+    if (lp.active) lpOver(e.clientX, e.clientY);
+    lpEnd(true);
+  });
+  document.addEventListener("pointercancel", function () {
+    lpEnd(false);
+  });
+  document.addEventListener(
+    "touchmove",
+    function (e) {
+      if (lp && lp.active && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener("contextmenu", function (e) {
+    if (lp) e.preventDefault();
+  });
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (Date.now() - lpSuppress < 400) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
   $("#fprev").onclick = function () {
     if (cur > 0) {
       cur--;
