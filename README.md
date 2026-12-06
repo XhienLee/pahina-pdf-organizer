@@ -116,7 +116,8 @@ can't be undone: remove their pages instead.
 
 - Very large PDFs, or High resolution image export, can run out of memory on
   older phones and laptops. Try Standard quality, or work on fewer pages.
-- Compression only shrinks JPEG-type images.
+- Compression only shrinks JPEG-type images, and skips ones that carry special decoding settings.
+- Pahina asks before starting a very large job (about 250 MB of files, or hundreds of pages).
 - On a touch screen, press and hold a page for half a second, then drag it to
   reorder. The arrow buttons also work.
 - Not included: signing, crop, redact, adding a password.
