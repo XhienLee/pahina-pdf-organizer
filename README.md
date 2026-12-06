@@ -57,6 +57,18 @@ ZIP. *Image quality* is Standard (about 150 dpi) or High resolution (about 300 d
 has no password, and its pages are saved as images, so the text in them can't be
 selected or searched.
 
+**Split into several PDFs.** Under **Options**, set **Save as** to One PDF per
+page or Split every N pages. Several files download as one ZIP.
+
+**Compress to a size.** Set **Compress** to Under a size and type a limit in KB.
+If it can't get there, Pahina says so.
+
+**Page numbers, watermark, privacy info.** Under **Options**, open **Add to pages**.
+
+**Duplicate or add a blank page.** Use the copy and page-plus icons on a page.
+
+**Try it first.** Press **Try with a sample PDF** on the start screen.
+
 ## Two ways to look at your pages
 
 - **Grid**: every page at once. Drag pages to reorder them.
@@ -82,7 +94,7 @@ can't be undone: remove their pages instead.
   older phones and laptops. Try Standard quality, or work on fewer pages.
 - Compression only shrinks JPEG-type images.
 - Dragging pages needs a mouse. On a touch screen, use the arrow buttons.
-- Not included: signing, page numbers, watermark, crop, redact, OCR, adding a password.
+- Not included: signing, crop, redact, OCR, adding a password.
 
 ## Privacy
 

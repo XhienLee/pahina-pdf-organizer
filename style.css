@@ -672,3 +672,15 @@ button {
     transition: none !important;
   }
 }
+
+.link{background:none;border:0;color:var(--blue);text-decoration:underline;padding:4px 8px}
+.smp{margin:10px 0 0!important}
+.meta{flex-wrap:wrap}
+.meta small{max-width:none;flex:1 1 100%}
+.opts .panel{max-height:70vh;overflow:auto}
+.dock input[type="checkbox"]{flex:none;width:18px;height:18px}
+.dock input[type="number"]{width:84px;flex:none}
+.adds{border-top:1.5px solid var(--line);padding-top:10px}
+.adds summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+.dock .adds label.chk{justify-content:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.dock .adds label.chk input#wmtext{flex:1 1 120px}
