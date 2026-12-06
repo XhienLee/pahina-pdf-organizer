@@ -158,6 +158,7 @@
           var cancelled = false,
             lt = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) });
           lt.onPassword = function (update, reason) {
+            sources[si].enc = true;
             askPassword(f.name, reason === 2).then(function (v) {
               if (v == null) {
                 cancelled = true;
@@ -216,7 +217,13 @@
               sel: false,
               label: f.name,
             });
-            render();
+            if (
+              view === "grid" ||
+              n === 1 ||
+              n % 10 === 0 ||
+              n === doc.numPages
+            )
+              render();
             setProg((done + n / doc.numPages) / files.length);
           }
         } else if (/^image\/(jpeg|png)$/.test(f.type)) {
@@ -258,6 +265,7 @@
     setTimeout(function () {
       setProg(null);
     }, 300);
+    checkScans();
     if (!pages.length) {
       $("#drop").hidden = false;
       $("#work").hidden = true;
@@ -362,6 +370,7 @@
       sel === pages.length && pages.length ? "Clear selection" : "Select all";
     $("#save").disabled = !pages.length;
     syncOpts();
+    ocrBanner();
     if (view === "focus" && pages.length) renderFocus();
     if (!pages.length) {
       $("#drop").hidden = false;
@@ -384,11 +393,11 @@
         return sources[p.src].type === "img";
       })
     );
-    q(".cmp").hidden = img;
+    q(".cmp").hidden = img || f === "txt";
     q(".iq").hidden = !img;
     q(".chunk").hidden = f !== "chunks";
     q(".tkb").hidden = img || $("#cmp").value !== "target";
-    q(".adds").hidden = img;
+    q(".adds").hidden = img || f === "txt";
     var n = sel || pages.length,
       what = sel ? "Save " + sel + " selected" : "Save all " + n;
     $("#save").textContent =
@@ -396,11 +405,13 @@
         ? what
         : img
           ? what + " as " + f.toUpperCase()
-          : f === "each"
-            ? "Save " + n + " as separate PDFs"
-            : "Save as PDFs of " +
-              (parseInt($("#chunk").value) || 1) +
-              " pages";
+          : f === "txt"
+            ? "Save text of " + n + " pages"
+            : f === "each"
+              ? "Save " + n + " as separate PDFs"
+              : "Save as PDFs of " +
+                (parseInt($("#chunk").value) || 1) +
+                " pages";
   }
   $("#cmp").onchange = $("#chunk").oninput = syncOpts;
   $("#fmt").onchange = syncOpts;
@@ -485,9 +496,14 @@
     dragId = null;
   });
 
-  var view = "grid",
+  var view = "focus",
     cur = 0,
-    tok = 0;
+    tok = 0,
+    zoom = 1,
+    shownId = null,
+    tlKey = "",
+    zimg = { id: 0, px: 0, url: "" },
+    zt = null;
   function setView(v) {
     view = v;
     $("#grid").hidden = v !== "grid";
@@ -498,11 +514,207 @@
   }
   function fitBig(p) {
     var st = $("#stage"),
-      b = $("#big"),
-      d = fit(p, st.clientWidth * 0.94, st.clientHeight * 0.94);
-    b.style.width = d.w + "px";
-    b.style.height = d.h + "px";
+      d = fit(p, st.offsetWidth * 0.94, st.offsetHeight * 0.94),
+      w = d.w * zoom,
+      h = d.h * zoom,
+      sw = p.rot % 180 !== 0,
+      hd = $("#hold"),
+      b = $("#pbox"),
+      tl = $("#tl");
+    hd.style.width = (sw ? h : w) + "px";
+    hd.style.height = (sw ? w : h) + "px";
+    b.style.width = w + "px";
+    b.style.height = h + "px";
     b.style.transform = "translate(-50%,-50%) rotate(" + p.rot + "deg)";
+    tl.style.width = p.w + "px";
+    tl.style.height = p.h + "px";
+    tl.style.transform = "scale(" + w / p.w + ")";
+  }
+  function bestSrc(p) {
+    return zoom >= 1.3 && zimg.id === p.id ? zimg.url : p.big || p.thumb;
+  }
+  function setZoom(z) {
+    var p = pages[cur],
+      st = $("#stage"),
+      hd = $("#hold"),
+      fx = 0.5,
+      fy = 0.5;
+    if (hd.offsetWidth && hd.offsetHeight) {
+      fx = (st.scrollLeft + st.clientWidth / 2) / hd.offsetWidth;
+      fy = (st.scrollTop + st.clientHeight / 2) / hd.offsetHeight;
+    }
+    zoom = Math.max(1, Math.min(5, z));
+    $("#zpct").textContent = Math.round(zoom * 100) + "%";
+    if (!p) return;
+    fitBig(p);
+    $("#big").src = bestSrc(p);
+    st.scrollLeft = fx * hd.offsetWidth - st.clientWidth / 2;
+    st.scrollTop = fy * hd.offsetHeight - st.clientHeight / 2;
+    sharpen();
+  }
+  function sharpen() {
+    clearTimeout(zt);
+    zt = setTimeout(function () {
+      var p = pages[cur];
+      if (view !== "focus" || !p || zoom < 1.3) return;
+      var sr = sources[p.src];
+      if (sr.type !== "pdf" || !sr.doc) return;
+      var px = Math.min(4200, Math.round(1400 * zoom)),
+        id = p.id;
+      if (zimg.id === id && zimg.px >= px) {
+        $("#big").src = zimg.url;
+        return;
+      }
+      $("#ld").hidden = false;
+      sr.doc
+        .getPage(p.num + 1)
+        .then(function (pg) {
+          var vp = pg.getViewport({ scale: 1 }),
+            v2 = pg.getViewport({ scale: px / Math.max(vp.width, vp.height) }),
+            cv = document.createElement("canvas");
+          cv.width = Math.round(v2.width);
+          cv.height = Math.round(v2.height);
+          return pg
+            .render({ canvasContext: cv.getContext("2d"), viewport: v2 })
+            .promise.then(function () {
+              var url = cv.toDataURL("image/jpeg", 0.85);
+              cv.width = cv.height = 0;
+              zimg = { id: id, px: px, url: url };
+              if (pages[cur] && pages[cur].id === id && zoom >= 1.3)
+                $("#big").src = url;
+              $("#ld").hidden = true;
+            });
+        })
+        .catch(function () {
+          $("#ld").hidden = true;
+        });
+    }, 250);
+  }
+  var mctx = document.createElement("canvas").getContext("2d");
+  function tw(txt, fs) {
+    mctx.font = fs + "px sans-serif";
+    return mctx.measureText(txt).width;
+  }
+  function addSpan(frag, txt, x, y, fs, lh, ang, targetW) {
+    var sp = document.createElement("span"),
+      w0 = tw(txt, fs),
+      sx = w0 > 0 && targetW > 0 ? targetW / w0 : 1;
+    sp.textContent = txt;
+    sp.style.cssText =
+      "left:" +
+      x.toFixed(2) +
+      "px;top:" +
+      y.toFixed(2) +
+      "px;font:" +
+      fs.toFixed(2) +
+      "px/" +
+      lh.toFixed(2) +
+      "px sans-serif;transform:rotate(" +
+      ang.toFixed(4) +
+      "rad) scaleX(" +
+      sx.toFixed(4) +
+      ")";
+    frag.appendChild(sp);
+  }
+  async function realLayer(p) {
+    var pg = await sources[p.src].doc.getPage(p.num + 1),
+      vp = pg.getViewport({ scale: 1 }),
+      tc = await pg.getTextContent(),
+      frag = document.createDocumentFragment(),
+      any = false;
+    tc.items.forEach(function (it) {
+      if (it.str == null) return;
+      if (!it.str.trim()) {
+        if (it.hasEOL) frag.appendChild(document.createElement("br"));
+        return;
+      }
+      any = true;
+      var m = pdfjsLib.Util.transform(vp.transform, it.transform),
+        fh = Math.hypot(m[2], m[3]) || 10,
+        ang = Math.atan2(m[1], m[0]),
+        asc = fh * 0.82;
+      addSpan(
+        frag,
+        it.str,
+        m[4] + asc * Math.sin(ang),
+        m[5] - asc * Math.cos(ang),
+        fh,
+        fh,
+        ang,
+        (it.width || 0) * vp.scale,
+      );
+      if (it.hasEOL) frag.appendChild(document.createElement("br"));
+    });
+    return any ? frag : null;
+  }
+  function ocrLayer(p, r) {
+    var frag = document.createDocumentFragment(),
+      lines = [],
+      cl = null;
+    r.words.forEach(function (w) {
+      var mid = (w.v0 + w.v1) / 2;
+      if (cl && mid >= cl.v0 && mid <= cl.v1 && w.u0 >= cl.u1 - 0.02) {
+        cl.t += " " + w.t;
+        cl.u1 = Math.max(cl.u1, w.u1);
+        cl.v0 = Math.min(cl.v0, w.v0);
+        cl.v1 = Math.max(cl.v1, w.v1);
+      } else {
+        cl = { t: w.t, u0: w.u0, v0: w.v0, u1: w.u1, v1: w.v1 };
+        lines.push(cl);
+      }
+    });
+    lines.forEach(function (l) {
+      var hgt = (l.v1 - l.v0) * p.h;
+      if (hgt < 1) return;
+      addSpan(
+        frag,
+        l.t,
+        l.u0 * p.w,
+        l.v0 * p.h,
+        hgt * 0.85,
+        hgt,
+        0,
+        (l.u1 - l.u0) * p.w,
+      );
+      frag.appendChild(document.createElement("br"));
+    });
+    return lines.length ? frag : null;
+  }
+  async function buildTL(p, t) {
+    var k = pkey(p),
+      s = sources[p.src],
+      has = !!ocrRes[k],
+      key = k + (has ? "o" : "t") + ":" + p.w,
+      tl = $("#tl"),
+      hint = $("#zhint");
+    if (key === tlKey) return;
+    tl.textContent = "";
+    tlKey = "";
+    var frag = null,
+      kind = "";
+    try {
+      if (s.type === "pdf" && s.doc) {
+        frag = await realLayer(p);
+        if (frag) kind = "real";
+      }
+      if (!frag && has) {
+        frag = ocrLayer(p, ocrRes[k]);
+        if (frag) kind = "ocr";
+      }
+    } catch (_) {}
+    if (t !== tok) return;
+    if (frag) tl.appendChild(frag);
+    tlKey = key;
+    hint.textContent = kind
+      ? "Drag over the page to select text, then copy."
+      : scanInfo[k]
+        ? "Scanned page. Run OCR to select its text."
+        : s.type === "blank"
+          ? ""
+          : "No text on this page.";
+  }
+  function refreshTL() {
+    if (view === "focus" && pages[cur]) buildTL(pages[cur], tok);
   }
   function renderFocus() {
     if (cur >= pages.length) cur = pages.length - 1;
@@ -533,9 +745,16 @@
     });
     var p = pages[cur],
       t = ++tok;
-    $("#big").src = p.big || p.thumb;
+    $("#big").src = bestSrc(p);
     $("#big").alt = "Page " + (cur + 1) + " from " + p.label;
     fitBig(p);
+    if (shownId !== p.id) {
+      shownId = p.id;
+      $("#stage").scrollLeft = 0;
+      $("#stage").scrollTop = 0;
+    }
+    buildTL(p, t);
+    sharpen();
     $("#fpos").textContent = "Page " + (cur + 1) + " of " + pages.length;
     $("#fprev").disabled = cur === 0;
     $("#fnext").disabled = cur === pages.length - 1;
@@ -735,6 +954,9 @@
     fi.accept = ALL;
     fi.click();
   };
+  document.addEventListener("dragstart", function (e) {
+    if (e.target && e.target.tagName === "IMG") e.preventDefault();
+  });
   $("#fdup").onclick = function () {
     snap();
     dupAt(cur);
@@ -746,46 +968,6 @@
     pages.splice(cur + 1, 0, blankPage());
     cur++;
     render();
-  };
-  $("#sample").onclick = async function () {
-    var L = PDFLib,
-      d = await L.PDFDocument.create(),
-      f = await d.embedFont(L.StandardFonts.HelveticaBold),
-      cols = [
-        [0.15, 0.27, 0.85],
-        [0.88, 0.56, 0.17],
-        [0.12, 0.62, 0.48],
-      ];
-    for (var i = 0; i < 6; i++) {
-      var land = i === 3,
-        pg = d.addPage(land ? [842, 595] : [595, 842]),
-        sz = pg.getSize(),
-        c = L.rgb.apply(null, cols[i % 3]);
-      pg.drawRectangle({
-        x: 0,
-        y: 0,
-        width: sz.width,
-        height: sz.height,
-        color: c,
-        opacity: 0.12,
-      });
-      pg.drawText(String(i + 1), {
-        x: sz.width / 2 - 40,
-        y: sz.height / 2 - 50,
-        size: 150,
-        font: f,
-        color: c,
-      });
-      pg.drawText("Sample page " + (i + 1) + (land ? " (landscape)" : ""), {
-        x: 40,
-        y: sz.height - 60,
-        size: 22,
-        font: f,
-      });
-    }
-    addFiles([
-      new File([await d.save()], "sample.pdf", { type: "application/pdf" }),
-    ]);
   };
   $("#fdel").onclick = function () {
     snap();
@@ -808,11 +990,63 @@
     } else if (e.key === "ArrowRight" && cur < pages.length - 1) {
       cur++;
       renderFocus();
+    } else if (!(e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=")) {
+      setZoom(zoom * 1.25);
+    } else if (!(e.ctrlKey || e.metaKey) && (e.key === "-" || e.key === "_")) {
+      setZoom(zoom / 1.25);
+    } else if (!(e.ctrlKey || e.metaKey) && e.key === "0") {
+      setZoom(1);
     }
   });
   window.addEventListener("resize", function () {
     if (view === "focus" && pages[cur]) fitBig(pages[cur]);
   });
+  var overStage = false;
+  $("#stage").addEventListener("mouseenter", function () {
+    overStage = true;
+  });
+  $("#stage").addEventListener("mouseleave", function () {
+    overStage = false;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (
+      view !== "focus" ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.key.toLowerCase() !== "a" ||
+      /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
+    )
+      return;
+    var tl = $("#tl"),
+      sel = window.getSelection(),
+      inside =
+        overStage ||
+        (sel.anchorNode && tl.contains(sel.anchorNode)) ||
+        $("#stage").contains(document.activeElement);
+    if (!inside) return;
+    e.preventDefault();
+    var r = document.createRange();
+    r.selectNodeContents(tl);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  });
+  $("#zin").onclick = function () {
+    setZoom(zoom * 1.25);
+  };
+  $("#zout").onclick = function () {
+    setZoom(zoom / 1.25);
+  };
+  $("#zfit").onclick = function () {
+    setZoom(1);
+  };
+  $("#stage").addEventListener(
+    "wheel",
+    function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+    },
+    { passive: false },
+  );
   $("#selall").onclick = function () {
     var all = pages.every(function (p) {
       return p.sel;
@@ -873,7 +1107,8 @@
       cmp: "bal",
     },
     reorder: {
-      tip: "Drag pages to reorder them. Switch to Page view to check each one.",
+      tip: "Drag pages to reorder them in Grid view. Page view has Move earlier and Move later.",
+      view: "grid",
     },
     photos: {
       tip: "Each photo becomes a page. Choose the page size under Options.",
@@ -899,6 +1134,13 @@
       syncOpts();
     }
     if (t.focus) $(t.focus).focus();
+    if (t.view) {
+      view = t.view;
+      $("#grid").hidden = view !== "grid";
+      $("#focus").hidden = view !== "focus";
+      $("#vgrid").setAttribute("aria-pressed", view === "grid");
+      $("#vfocus").setAttribute("aria-pressed", view === "focus");
+    }
   }
   document.querySelectorAll("[data-task]").forEach(function (b) {
     b.onclick = function () {
@@ -1211,6 +1453,316 @@
     btn.disabled = false;
     btn.textContent = old;
   }
+  var scanInfo = {},
+    ocrRes = {},
+    ocr = { run: false, cancel: false, done: 0, msg: "", p: null },
+    ocrDismiss = false;
+  function pkey(p) {
+    return p.src + ":" + p.num;
+  }
+  function pendingKeys() {
+    var seen = {},
+      out = [];
+    pages.forEach(function (p) {
+      var k = pkey(p);
+      if (scanInfo[k] && !ocrRes[k] && !seen[k]) {
+        seen[k] = 1;
+        out.push(k);
+      }
+    });
+    return out;
+  }
+  async function checkScans() {
+    ocrDismiss = false;
+    for (var p of pages.slice()) {
+      var k = pkey(p);
+      if (k in scanInfo) continue;
+      var s = sources[p.src];
+      if (s.type === "img") scanInfo[k] = true;
+      else if (s.type === "pdf" && s.doc) {
+        if (s.enc) scanInfo[k] = true;
+        else {
+          try {
+            var tc = await (await s.doc.getPage(p.num + 1)).getTextContent();
+            scanInfo[k] = !tc.items.some(function (i) {
+              return i.str && i.str.trim();
+            });
+          } catch (_) {
+            scanInfo[k] = false;
+          }
+        }
+      } else scanInfo[k] = false;
+    }
+    ocrBanner();
+  }
+  function ocrBanner() {
+    var b = $("#ocrbar"),
+      n = pendingKeys().length,
+      idle = !ocr.run;
+    if (!ocr.run && (!n || ocrDismiss)) {
+      b.hidden = true;
+      return;
+    }
+    b.hidden = false;
+    $("#ocrmsg").textContent = ocr.run
+      ? ocr.msg ||
+        (ocr.cancel
+          ? "Stopping…"
+          : "Reading page " +
+            (ocr.done + 1) +
+            " of " +
+            (ocr.done + Math.max(n, 1)) +
+            "…")
+      : n +
+        (n === 1 ? " page looks" : " pages look") +
+        " scanned. Make " +
+        (n === 1 ? "it" : "them") +
+        " searchable?";
+    $("#ocrlang").hidden = $("#ocrgo").hidden = $("#ocrno").hidden = !idle;
+    $("#ocrcancel").hidden = idle;
+  }
+  function loadTess() {
+    return window.Tesseract
+      ? Promise.resolve()
+      : new Promise(function (res, rej) {
+          var s = document.createElement("script");
+          s.src =
+            "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          s.onload = res;
+          s.onerror = function () {
+            rej(new Error("load"));
+          };
+          document.head.appendChild(s);
+        });
+  }
+  function guessLang(t) {
+    var en = {},
+      fl = {},
+      e = 0,
+      f = 0;
+    "the and of to is in for that with are this be it on as at by"
+      .split(" ")
+      .forEach(function (x) {
+        en[x] = 1;
+      });
+    "ang ng mga sa ay na at ito para po si ni kay hindi ay ko mo namin natin nila"
+      .split(" ")
+      .forEach(function (x) {
+        fl[x] = 1;
+      });
+    (t.toLowerCase().match(/[a-zñ]+/g) || []).forEach(function (x) {
+      if (en[x]) e++;
+      if (fl[x]) f++;
+    });
+    if (e + f < 8) return null;
+    return e / (e + f) >= 0.8 ? "eng" : f / (e + f) >= 0.8 ? "fil" : null;
+  }
+  function startOcr() {
+    ocr.run = true;
+    ocr.cancel = false;
+    ocr.done = 0;
+    ocr.msg = "Loading OCR and language data (first time only)…";
+    ocrBanner();
+    ocr.p = (async function () {
+      var w;
+      try {
+        await loadTess();
+        var lv = $("#ocrlang").value,
+          auto = lv === "auto";
+        w = await Tesseract.createWorker(
+          (auto ? "eng+fil" : lv).split("+"),
+          1,
+          {},
+        );
+        ocr.msg = "";
+        while (!ocr.cancel) {
+          var keys = pendingKeys();
+          if (!keys.length) break;
+          var k = keys[0],
+            p = pages.find(function (x) {
+              return pkey(x) === k;
+            });
+          ocrBanner();
+          var cv = await pageCanvas(
+              { src: p.src, num: p.num, rot: 0 },
+              200,
+              2600,
+            ),
+            W = cv.width,
+            H = cv.height;
+          var r = await w.recognize(cv, {}, { blocks: true, text: true }),
+            d = r.data;
+          var ws =
+            d.words ||
+            (d.blocks || []).reduce(function (a, b) {
+              return a.concat(
+                (b.paragraphs || []).reduce(function (a2, pa) {
+                  return a2.concat(
+                    (pa.lines || []).reduce(function (a3, l) {
+                      return a3.concat(l.words || []);
+                    }, []),
+                  );
+                }, []),
+              );
+            }, []);
+          ocrRes[k] = {
+            text: d.text || "",
+            words: ws
+              .map(function (x) {
+                return {
+                  t: String(x.text || "")
+                    .replace(/[^\x20-\x7E\u00A1-\u00FF]/g, "")
+                    .trim(),
+                  u0: x.bbox.x0 / W,
+                  v0: x.bbox.y0 / H,
+                  u1: x.bbox.x1 / W,
+                  v1: x.bbox.y1 / H,
+                };
+              })
+              .filter(function (x) {
+                return x.t;
+              }),
+          };
+          cv.width = cv.height = 0;
+          ocr.done++;
+          ocrBanner();
+          refreshTL();
+          if (auto) {
+            auto = false;
+            var pick = guessLang(d.text || "");
+            if (pick) {
+              await w.terminate();
+              w = await Tesseract.createWorker([pick], 1, {});
+            }
+          }
+        }
+      } catch (e) {
+        toast("OCR stopped. Check your connection and try again.", true);
+      } finally {
+        if (w) {
+          try {
+            await w.terminate();
+          } catch (_) {}
+        }
+        var fin = !ocr.cancel && !pendingKeys().length;
+        ocr.run = false;
+        ocr.msg = "";
+        ocrBanner();
+        if (fin)
+          toast("Scanned pages are now searchable. Save to keep the text.");
+      }
+    })();
+  }
+  var textCache = {};
+  async function pageText(p) {
+    var k = pkey(p);
+    if (ocrRes[k]) return ocrRes[k].text;
+    if (k in textCache) return textCache[k];
+    var s = sources[p.src],
+      t = "";
+    if (s.type === "pdf" && s.doc) {
+      try {
+        t = (await (await s.doc.getPage(p.num + 1)).getTextContent()).items
+          .map(function (i) {
+            return i.str;
+          })
+          .join(" ");
+      } catch (_) {}
+    }
+    return (textCache[k] = t);
+  }
+  async function findText() {
+    var q = $("#find").value.trim().toLowerCase();
+    if (!q) {
+      toast("Type a word or phrase to find.", true);
+      return;
+    }
+    var hits = 0,
+      skipped = 0;
+    for (var p of pages) {
+      var k = pkey(p),
+        t = (await pageText(p)).toLowerCase();
+      p.sel = t.indexOf(q) > -1;
+      if (p.sel) hits++;
+      else if (scanInfo[k] && !ocrRes[k]) skipped++;
+    }
+    render();
+    toast(
+      hits +
+        (hits === 1 ? " page matches" : " pages match") +
+        ". They are selected." +
+        (skipped
+          ? " " +
+            skipped +
+            " scanned " +
+            (skipped === 1 ? "page wasn’t" : "pages weren’t") +
+            " searched. Run OCR first."
+          : ""),
+      !hits && !skipped ? true : false,
+    );
+  }
+  $("#findbtn").onclick = findText;
+  $("#find").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") findText();
+  });
+  $("#ocrgo").onclick = startOcr;
+  $("#ocrno").onclick = function () {
+    ocrDismiss = true;
+    ocrBanner();
+  };
+  $("#ocrcancel").onclick = function () {
+    ocr.cancel = true;
+    ocrBanner();
+  };
+  function waitOcr() {
+    if (!ocr.run) return Promise.resolve();
+    return new Promise(function (res) {
+      var m = $("#ocrq");
+      $("#ocrqn").textContent = pendingKeys().length;
+      m.hidden = false;
+      $("#ocrwait").onclick = function () {
+        m.hidden = true;
+        ocr.p.then(res, res);
+      };
+      $("#ocrnow").onclick = function () {
+        m.hidden = true;
+        res();
+      };
+    });
+  }
+  function mapPt(u, v, W, H, r0, bx) {
+    if (bx) return [bx.x + u * bx.w, bx.y + (1 - v) * bx.h];
+    if (r0 === 90) return [v * W, u * H];
+    if (r0 === 180) return [(1 - u) * W, v * H];
+    if (r0 === 270) return [(1 - v) * W, (1 - u) * H];
+    return [u * W, (1 - v) * H];
+  }
+  async function drawOcr(out, page, p, W, H, r0, bx) {
+    var r = ocrRes[pkey(p)];
+    if (!r || !r.words.length) return;
+    var L = PDFLib;
+    if (!out.__f) out.__f = await out.embedFont(L.StandardFonts.Helvetica);
+    var odd = !bx && r0 % 180 !== 0,
+      dW = bx ? bx.w : odd ? H : W,
+      dH = bx ? bx.h : odd ? W : H;
+    r.words.forEach(function (w) {
+      var pt = mapPt(w.u0, w.v1, W, H, r0, bx),
+        tw = out.__f.widthOfTextAtSize(w.t, 1);
+      if (!tw) return;
+      var size = Math.max(
+        1,
+        Math.min((w.v1 - w.v0) * dH, ((w.u1 - w.u0) * dW) / tw),
+      );
+      page.drawText(w.t, {
+        x: pt[0],
+        y: pt[1],
+        size: size,
+        font: out.__f,
+        opacity: 0,
+        rotate: L.degrees(r0),
+      });
+    });
+  }
   async function layout(src) {
     var L = PDFLib,
       n = +$("#persheet").value,
@@ -1320,12 +1872,15 @@
           np.drawImage(jm, { x: 0, y: 0, width: vp.width, height: vp.height });
           np.setRotation(L.degrees(p.rot));
           lk++;
+          await drawOcr(out, np, p, vp.width, vp.height, 0, null);
         } else {
-          var cp = (await out.copyPages(cache[p.src], [p.num]))[0];
+          var cp = (await out.copyPages(cache[p.src], [p.num]))[0],
+            r0 = (((cp.getRotation().angle || 0) % 360) + 360) % 360;
           cp.setRotation(
             L.degrees(((cp.getRotation().angle || 0) + p.rot) % 360),
           );
           out.addPage(cp);
+          await drawOcr(out, cp, p, cp.getWidth(), cp.getHeight(), r0, null);
         }
       } else {
         var im =
@@ -1358,6 +1913,12 @@
           height: h,
         });
         pg.setRotation(L.degrees(p.rot));
+        await drawOcr(out, pg, p, W, H, 0, {
+          x: (W - w) / 2,
+          y: (H - h) / 2,
+          w: w,
+          h: h,
+        });
       }
     }
     if (+$("#persheet").value > 1 || $("#psize").value !== "keep")
@@ -1458,6 +2019,49 @@
     var f = $("#fmt").value;
     if (f === "png" || f === "jpg") {
       await saveImages(list, btn);
+      return;
+    }
+    await waitOcr();
+    if (f === "txt") {
+      btn.disabled = true;
+      var o0 = btn.textContent,
+        parts = [],
+        empty = 0;
+      try {
+        for (var ti = 0; ti < list.length; ti++) {
+          var tp = list[ti],
+            tt = "",
+            ts = sources[tp.src];
+          if (ocrRes[pkey(tp)]) tt = ocrRes[pkey(tp)].text;
+          else if (ts.type === "pdf" && ts.doc) {
+            var tg = await ts.doc.getPage(tp.num + 1),
+              tc = await tg.getTextContent();
+            tt = tc.items
+              .map(function (x) {
+                return x.str + (x.hasEOL ? "\n" : " ");
+              })
+              .join("");
+          }
+          if (!tt.trim()) empty++;
+          parts.push("--- Page " + (ti + 1) + " ---\n" + tt.trim() + "\n");
+        }
+        download(
+          new Blob([parts.join("\n")], { type: "text/plain;charset=utf-8" }),
+          baseName() + ".txt",
+        );
+        toast(
+          "Saved text of " +
+            list.length +
+            " pages." +
+            (empty
+              ? " " + empty + " had no text. Run OCR on scanned pages first."
+              : ""),
+        );
+      } catch (e) {
+        toast("Couldn’t read the text.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = o0;
       return;
     }
     btn.disabled = true;
