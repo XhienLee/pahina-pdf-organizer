@@ -67,15 +67,29 @@ If it can't get there, Pahina says so.
 
 **Duplicate or add a blank page.** Use the copy and page-plus icons on a page.
 
-**Try it first.** Press **Try with a sample PDF** on the start screen.
+**Make scans searchable (OCR).** When pages look scanned, a bar offers to read
+them. Choose a language (English, Filipino, Auto-detect, or English + Filipino
+for mixed pages) and press Start. Auto-detect reads the first page with both
+languages, then keeps the one it finds. Saved PDFs keep the page image with
+invisible text on top. **Save as > Text (.txt)** saves the text. OCR may contain
+mistakes, and its first run downloads the engine and language data.
+
+**Find text in pages.** Type a word in the Find box to select every page that
+contains it. It searches real text and OCR text.
 
 ## Two ways to look at your pages
 
+- **Page** (the default): one page large, with a strip of thumbnails. Use
+  Previous and Next, or the left and right arrow keys. On phones, use **Move
+  earlier** and **Move later**.
 - **Grid**: every page at once. Drag pages to reorder them.
-- **Page**: one page large, with a strip of thumbnails. Use Previous and Next,
-  or the left and right arrow keys. On phones, use **Move earlier** and **Move later**.
 
 Double-click a page in Grid to open it in Page view.
+
+**Zoom and copy text.** In Page view, press **+** and **−** (or hold Ctrl and
+use the mouse wheel, or the + and - keys) to zoom up to 500%. **Fit** resets it.
+Drag over the page to select text, then copy it. This works on pages with real
+text, and on scanned pages once OCR has read them.
 
 ## Shortcuts
 
@@ -84,6 +98,7 @@ Double-click a page in Grid to open it in Page view.
 | Ctrl+Z (Cmd+Z) | Undo |
 | Ctrl+Y or Ctrl+Shift+Z (Cmd on Mac) | Redo |
 | Left / Right arrow | Previous / next page (Page view) |
+| + / - / 0 | Zoom in / out / fit (Page view) |
 
 Undo covers removing, rotating and reordering, up to 50 steps. Adding files
 can't be undone: remove their pages instead.
@@ -94,7 +109,7 @@ can't be undone: remove their pages instead.
   older phones and laptops. Try Standard quality, or work on fewer pages.
 - Compression only shrinks JPEG-type images.
 - Dragging pages needs a mouse. On a touch screen, use the arrow buttons.
-- Not included: signing, crop, redact, OCR, adding a password.
+- Not included: signing, crop, redact, adding a password.
 
 ## Privacy
 
@@ -102,7 +117,7 @@ Your files are opened, edited and saved by code running in your own browser.
 They are never uploaded. To check for yourself, open your browser's developer
 tools, go to the Network tab, and process a file: you will see no upload.
 
-The page does download its tools (pdf-lib and pdf.js) and fonts from public
+The page does download its tools (pdf-lib and pdf.js; Tesseract.js and language data only when you start OCR) and fonts from public
 servers when it loads. Those servers can see your IP address, never your files.
 
 ---

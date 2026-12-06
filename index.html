@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Pahina – PDF page organizer</title>
+    <title>Pahina - PDF page organizer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       rel="stylesheet"
@@ -42,21 +42,33 @@
             ><button class="btn" data-task="photos">Photos to PDF</button
             ><button class="btn" data-task="images">PDF to images</button>
           </div>
-          <p class="smp">
-            <button class="link" id="sample">Try with a sample PDF</button>
-          </p>
         </div>
       </section>
       <section id="work" hidden>
         <div class="tip" id="tip" hidden>
           <span></span><button class="btn" id="tipx">Got it</button>
         </div>
+        <div class="tip" id="ocrbar" hidden>
+          <span id="ocrmsg"></span>
+          <span class="ocrctl"
+            ><select id="ocrlang" aria-label="OCR language">
+              <option value="eng">English</option>
+              <option value="fil">Filipino</option>
+              <option value="auto">Auto-detect</option>
+              <option value="eng+fil">
+                English + Filipino (mixed)
+              </option></select
+            ><button class="btn primary" id="ocrgo">Start</button
+            ><button class="btn" id="ocrno">Not now</button
+            ><button class="btn" id="ocrcancel" hidden>Cancel</button></span
+          >
+        </div>
         <div class="progress" id="prog" hidden><div></div></div>
         <div class="bar">
           <div class="count" id="count"></div>
           <div class="seg" role="group" aria-label="View">
-            <button id="vgrid" aria-pressed="true">Grid</button
-            ><button id="vfocus" aria-pressed="false">Page</button>
+            <button id="vgrid" aria-pressed="false">Grid</button
+            ><button id="vfocus" aria-pressed="true">Page</button>
           </div>
           <div class="rng">
             <input
@@ -65,6 +77,14 @@
               aria-label="Select pages by number"
               autocomplete="off"
             /><button class="btn" id="rngbtn">Select</button>
+          </div>
+          <div class="rng">
+            <input
+              id="find"
+              placeholder="Find text in pages"
+              aria-label="Find text in pages"
+              autocomplete="off"
+            /><button class="btn" id="findbtn">Find</button>
           </div>
           <button class="btn" id="add">Add files</button>
           <button class="btn" id="undo" hidden>Undo</button>
@@ -78,14 +98,25 @@
           ><button class="btn" id="delsel" disabled>Remove selected</button
           ><button class="btn" id="addafter">Add files after these</button>
         </div>
-        <div id="grid" role="list"></div>
-        <div id="focus" hidden>
+        <div id="grid" role="list" hidden></div>
+        <div id="focus">
           <div id="strip" role="list" aria-label="Pages"></div>
           <div>
+            <div class="zbar">
+              <button class="btn" id="zout" aria-label="Zoom out">−</button
+              ><span id="zpct">100%</span
+              ><button class="btn" id="zin" aria-label="Zoom in">+</button
+              ><button class="btn" id="zfit">Fit</button
+              ><span id="zhint" class="note"></span
+              ><span id="ld" hidden>Sharpening…</span>
+            </div>
             <div id="stage">
-              <img id="big" alt="Selected page" /><span id="ld" hidden
-                >Sharpening…</span
-              >
+              <div id="hold">
+                <div id="pbox">
+                  <img id="big" alt="Selected page" draggable="false" />
+                  <div id="tl" class="tl"></div>
+                </div>
+              </div>
             </div>
             <div class="fbar">
               <button class="btn" id="fprev">Previous</button
@@ -124,16 +155,25 @@
           <p>
             The job buttons on the first screen only set a starting point.
             Compress turns compression on, Split puts the cursor in the page
-            box, and PDF to images sets Save as to PNG. The start screen also
-            has a sample PDF to try. Every tool is still there afterward.
+            box, and PDF to images sets Save as to PNG. Every tool is still
+            there afterward.
           </p>
         </article>
         <article>
           <h3>Grid and Page view</h3>
           <p>
-            Grid shows every page so you can drag them into order. Page view
-            shows one page large with a strip beside it. Use Previous, Next or
-            the arrow keys.
+            Page view is the default: one page large with a strip beside it. Use
+            Previous, Next or the arrow keys. Grid shows every page so you can
+            drag them into order.
+          </p>
+        </article>
+        <article>
+          <h3>Zoom and copy text</h3>
+          <p>
+            In Page view, use + and − (or Ctrl and the mouse wheel, or the + and
+            - keys) to zoom up to 500%, and Fit to reset. Drag over the page to
+            select text, then copy it. This works on pages with real text, and
+            on scanned pages once OCR has read them.
           </p>
         </article>
         <article>
@@ -259,6 +299,21 @@
           </p>
         </article>
         <article>
+          <h3>Scanned pages and OCR</h3>
+          <p>
+            When some pages are scans or photos, a bar offers to read them. Pick
+            a language (English, Filipino, Auto-detect, or both together for
+            mixed pages) and press Start. Auto-detect reads the first page with
+            both languages, then keeps the one it finds. Nothing downloads until
+            you do. The first run loads the OCR engine and language data. You
+            can keep working, and Cancel stops it. Saved PDFs keep the page
+            image with invisible text over it, so it can be selected and
+            searched. Use Find text in pages to select every page that contains
+            a word. Text (.txt) under Save as saves the text. OCR may contain
+            mistakes.
+          </p>
+        </article>
+        <article>
           <h3>Privacy</h3>
           <p>
             No file is sent to a server. Everything happens in your browser.
@@ -289,6 +344,7 @@
               <option value="chunks">Split every N pages</option>
               <option value="png">Images (PNG)</option>
               <option value="jpg">Images (JPG)</option>
+              <option value="txt">Text (.txt)</option>
             </select></label
           >
           <label
@@ -416,6 +472,19 @@
         <p class="note">
           The saved copy has no password, and its pages are saved as images.
         </p>
+      </div>
+    </div>
+    <div id="ocrq" class="modal" hidden role="dialog" aria-modal="true">
+      <div class="box">
+        <h2>Still reading pages</h2>
+        <p>
+          <strong id="ocrqn"></strong> scanned pages aren’t done yet. Wait for
+          them, or save now without text on those pages.
+        </p>
+        <div class="mrow">
+          <button class="btn" id="ocrnow">Save now</button
+          ><button class="btn primary" id="ocrwait">Wait</button>
+        </div>
       </div>
     </div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
