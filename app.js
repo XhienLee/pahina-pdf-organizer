@@ -1338,6 +1338,30 @@
     $("#helpbtn").textContent = on ? "Back" : "Help";
     window.scrollTo(0, 0);
   }
+  var THEMES = ["auto", "light", "dark"];
+  function setTheme(t, save) {
+    var r = document.documentElement;
+    if (t === "auto") r.removeAttribute("data-theme");
+    else r.setAttribute("data-theme", t);
+    $("#themebtn").textContent =
+      "Theme: " + t.charAt(0).toUpperCase() + t.slice(1);
+    if (save)
+      try {
+        if (t === "auto") localStorage.removeItem("pahina-theme");
+        else localStorage.setItem("pahina-theme", t);
+      } catch (_) {}
+  }
+  (function () {
+    var t = "auto";
+    try {
+      t = localStorage.getItem("pahina-theme") || "auto";
+    } catch (_) {}
+    setTheme(THEMES.indexOf(t) > -1 ? t : "auto", false);
+  })();
+  $("#themebtn").onclick = function () {
+    var r = document.documentElement.getAttribute("data-theme") || "auto";
+    setTheme(THEMES[(THEMES.indexOf(r) + 1) % 3], true);
+  };
   $("#helpbtn").onclick = function () {
     showHelp($("#helpview").hidden);
   };
