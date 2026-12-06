@@ -56,6 +56,12 @@
     blank:
       '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 11v6M9 14h6"/></svg>',
   };
+  var metaDone = false,
+    insAt = -1;
+  function put(o) {
+    if (insAt >= 0) pages.splice(insAt++, 0, o);
+    else pages.push(o);
+  }
   var BLANKTHUMB =
       "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='85'%3E%3Crect width='60' height='85' fill='white'/%3E%3C/svg%3E",
     blankSrc = -1;
@@ -177,6 +183,16 @@
             throw err;
           }
           sources[si].doc = doc;
+          if (!metaDone) {
+            metaDone = true;
+            try {
+              var mi = (await doc.getMetadata()).info || {};
+              $("#mtitle").value = mi.Title || "";
+              $("#mauthor").value = mi.Author || "";
+              $("#msubject").value = mi.Subject || "";
+              $("#mkeys").value = mi.Keywords || "";
+            } catch (_) {}
+          }
           for (var n = 1; n <= doc.numPages; n++) {
             var pg = await doc.getPage(n);
             var vp = pg.getViewport({ scale: 1 });
@@ -189,7 +205,7 @@
               canvasContext: cv.getContext("2d"),
               viewport: v2,
             }).promise;
-            pages.push({
+            put({
               id: ++uid,
               src: si,
               num: n - 1,
@@ -213,7 +229,7 @@
               mime: f.type,
               name: f.name,
             }) - 1;
-          pages.push({
+          put({
             id: ++uid,
             src: si2,
             num: 0,
@@ -577,6 +593,21 @@
     var set = {},
       ok = true;
     v.split(",").forEach(function (t) {
+      var lw = t.toLowerCase(),
+        em = /^every(\d+)$/.exec(lw);
+      if (lw === "odd" || lw === "even" || em) {
+        var st = em ? Math.max(1, +em[1]) : 2;
+        for (var q = 1; q <= n; q++)
+          if (
+            lw === "odd"
+              ? q % 2 === 1
+              : lw === "even"
+                ? q % 2 === 0
+                : q % st === 0
+          )
+            set[q] = 1;
+        return;
+      }
       var m = /^(\d+)(?:-(\d+))?$/.exec(t);
       if (!m) {
         ok = false;
@@ -680,6 +711,29 @@
   $("#fsel").onclick = function () {
     pages[cur].sel = !pages[cur].sel;
     render();
+  };
+  $("#pick").addEventListener("click", function () {
+    insAt = -1;
+  });
+  $("#add").addEventListener("click", function () {
+    insAt = -1;
+  });
+  $("#rev").onclick = function () {
+    snap();
+    pages.reverse();
+    render();
+    toast("Order reversed.");
+  };
+  $("#addafter").onclick = function () {
+    var last = -1;
+    pages.forEach(function (p, i) {
+      if (p.sel) last = i;
+    });
+    if (last < 0) return;
+    insAt = last + 1;
+    task = null;
+    fi.accept = ALL;
+    fi.click();
   };
   $("#fdup").onclick = function () {
     snap();
@@ -800,7 +854,9 @@
     fi.click();
   };
   fi.onchange = function () {
-    addFiles(fi.files);
+    addFiles(fi.files).then(function () {
+      insAt = -1;
+    });
     fi.value = "";
     fi.accept = ALL;
   };
@@ -1155,6 +1211,80 @@
     btn.disabled = false;
     btn.textContent = old;
   }
+  async function layout(src) {
+    var L = PDFLib,
+      n = +$("#persheet").value,
+      sz = $("#psize").value,
+      out = await L.PDFDocument.create(),
+      sp = src.getPages(),
+      emb = await out.embedPages(sp),
+      S = { a4: [595.28, 841.89], letter: [612, 792], long: [612, 936] }[
+        sz
+      ] || [595.28, 841.89];
+    function rotOf(i) {
+      return (((sp[i].getRotation().angle || 0) % 360) + 360) % 360;
+    }
+    function put2(sheet, i, X, Y, bw, bh) {
+      var e = emb[i],
+        rot = rotOf(i),
+        odd = rot % 180 !== 0,
+        dw = odd ? e.height : e.width,
+        dh = odd ? e.width : e.height,
+        k = Math.min(bw / dw, bh / dh),
+        ox = X,
+        oy = Y;
+      if (rot === 90) oy = Y + e.width * k;
+      else if (rot === 180) {
+        ox = X + e.width * k;
+        oy = Y + e.height * k;
+      } else if (rot === 270) ox = X + e.height * k;
+      ox += (bw - dw * k) / 2;
+      oy += (bh - dh * k) / 2;
+      sheet.drawPage(e, {
+        x: ox,
+        y: oy,
+        xScale: k,
+        yScale: k,
+        rotate: L.degrees(-rot),
+      });
+    }
+    if (n === 1) {
+      for (var i = 0; i < sp.length; i++) {
+        var odd = rotOf(i) % 180 !== 0,
+          dw = odd ? emb[i].height : emb[i].width,
+          dh = odd ? emb[i].width : emb[i].height,
+          W = dw,
+          H = dh;
+        if (sz !== "keep") {
+          W = dw > dh ? S[1] : S[0];
+          H = dw > dh ? S[0] : S[1];
+        }
+        put2(out.addPage([W, H]), i, 0, 0, W, H);
+      }
+    } else {
+      var W2 = n === 2 ? S[1] : S[0],
+        H2 = n === 2 ? S[0] : S[1],
+        m = 18,
+        bw = (W2 - 3 * m) / 2,
+        bh = n === 2 ? H2 - 2 * m : (H2 - 3 * m) / 2;
+      for (var s = 0; s < sp.length; s += n) {
+        var sh = out.addPage([W2, H2]);
+        for (var j = 0; j < n && s + j < sp.length; j++) {
+          var c = j % 2,
+            r = Math.floor(j / 2);
+          put2(
+            sh,
+            s + j,
+            m + (bw + m) * c,
+            n === 2 ? m : H2 - m - bh - (bh + m) * r,
+            bw,
+            bh,
+          );
+        }
+      }
+    }
+    return out;
+  }
   async function buildPdf(list, cache) {
     var L = PDFLib,
       out = await L.PDFDocument.create(),
@@ -1230,6 +1360,8 @@
         pg.setRotation(L.degrees(p.rot));
       }
     }
+    if (+$("#persheet").value > 1 || $("#psize").value !== "keep")
+      out = await layout(out);
     var pn = $("#pnum").checked,
       wm = $("#wm").checked;
     if (pn || wm) {
@@ -1274,6 +1406,20 @@
       out.setKeywords([]);
       out.setCreator("");
       out.setProducer("");
+    } else {
+      var mt = $("#mtitle").value.trim(),
+        ma = $("#mauthor").value.trim(),
+        ms = $("#msubject").value.trim(),
+        mk = $("#mkeys")
+          .value.split(",")
+          .map(function (x) {
+            return x.trim();
+          })
+          .filter(Boolean);
+      if (mt) out.setTitle(mt);
+      if (ma) out.setAuthor(ma);
+      if (ms) out.setSubject(ms);
+      if (mk.length) out.setKeywords(mk);
     }
     var cm = $("#cmp").value,
       tgt = 0;

@@ -684,3 +684,5 @@ button {
 .adds summary{cursor:pointer;font-weight:600;margin-bottom:8px}
 .dock .adds label.chk{justify-content:flex-start;flex-wrap:wrap;margin-bottom:8px}
 .dock .adds label.chk input#wmtext{flex:1 1 120px}
+.dock .adds label.fld{justify-content:space-between;flex-wrap:nowrap}
+.dock .adds label.fld input{flex:0 1 190px}
