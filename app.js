@@ -217,12 +217,7 @@
               sel: false,
               label: f.name,
             });
-            if (
-              view === "grid" ||
-              n === 1 ||
-              n % 10 === 0 ||
-              n === doc.numPages
-            )
+            if (view === "grid" || n === 1 || n % 10 === 0 || n === doc.numPages)
               render();
             setProg((done + n / doc.numPages) / files.length);
           }
@@ -1423,7 +1418,8 @@
           d.get(N("Filter")) !== N("DCTDecode")
         )
           continue;
-        if (d.has(N("ImageMask")) || d.has(N("Mask"))) continue;
+        if (d.has(N("ImageMask")) || d.has(N("Mask")) || d.has(N("Decode")))
+          continue;
         var bytes = o.contents,
           bmp = await createImageBitmap(
             new Blob([bytes], { type: "image/jpeg" }),
@@ -1701,6 +1697,7 @@
     $("#ocrlang").hidden = $("#ocrgo").hidden = $("#ocrno").hidden = !idle;
     $("#ocrcancel").hidden = idle;
   }
+  var TESS_SRI = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
   function loadTess() {
     return window.Tesseract
       ? Promise.resolve()
@@ -1708,6 +1705,10 @@
           var s = document.createElement("script");
           s.src =
             "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          if (TESS_SRI) {
+            s.integrity = TESS_SRI;
+            s.crossOrigin = "anonymous";
+          }
           s.onload = res;
           s.onerror = function () {
             rej(new Error("load"));
@@ -2189,6 +2190,27 @@
       miss: tgt && bytes.length > tgt ? tgt : 0,
     };
   }
+  function bigWarn(list, f) {
+    var seen = {},
+      mb = 0,
+      img = f === "png" || f === "jpg",
+      hi = img && $("#iq").value === "high";
+    list.forEach(function (p) {
+      var sr = sources[p.src];
+      if (!seen[p.src] && sr.bytes) {
+        seen[p.src] = 1;
+        mb += sr.bytes.byteLength / 1048576;
+      }
+    });
+    if (mb <= 250 && list.length <= (hi ? 60 : img ? 150 : 600)) return true;
+    return confirm(
+      "This is a big job (" +
+        list.length +
+        " pages, about " +
+        Math.round(mb) +
+        " MB of source files). It may run out of memory on this device and can take a while. Continue?",
+    );
+  }
   $("#save").onclick = async function () {
     var btn = $("#save"),
       list = pages.filter(function (p) {
@@ -2197,6 +2219,7 @@
     if (!list.length) list = pages.slice();
     if (!list.length) return;
     var f = $("#fmt").value;
+    if (!bigWarn(list, f)) return;
     if (f === "png" || f === "jpg") {
       await saveImages(list, btn);
       return;
