@@ -6,6 +6,8 @@ images. No account, no signup, nothing to install.
 
 > No file is sent to a server. Everything happens in your browser.
 
+**Live site:** <https://pahina-pdf.ninthlifelabs.workers.dev>
+
 This README has two parts:
 
 1. [Using Pahina](#part-1-using-pahina), for people who just want to use the site
