@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Pahina – PDF page organizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pahina</h1>
+      <button class="btn" id="helpbtn">Help</button>
+    </header>
+    <main>
+      <section id="drop" aria-label="Add files">
+        <div>
+          <div class="stack" aria-hidden="true">
+            <i><b></b><b></b><b></b><b></b></i
+            ><i><b></b><b></b><b></b><b></b></i
+            ><i><b></b><b></b><b></b><b></b></i>
+          </div>
+          <h2>Drop PDFs or photos here</h2>
+          <p>
+            Merge files, reorder pages, rotate them, remove, then save a new
+            PDF.
+          </p>
+          <button class="btn primary" id="pick">Choose files</button>
+          <div class="tasks">
+            <small>OR</small
+            ><button class="btn" data-task="merge">Merge files</button
+            ><button class="btn" data-task="split">Split or extract</button
+            ><button class="btn" data-task="compress">Compress</button
+            ><button class="btn" data-task="reorder">Reorder pages</button
+            ><button class="btn" data-task="photos">Photos to PDF</button
+            ><button class="btn" data-task="images">PDF to images</button>
+          </div>
+        </div>
+      </section>
+      <section id="work" hidden>
+        <div class="tip" id="tip" hidden>
+          <span></span><button class="btn" id="tipx">Got it</button>
+        </div>
+        <div class="progress" id="prog" hidden><div></div></div>
+        <div class="bar">
+          <div class="count" id="count"></div>
+          <div class="seg" role="group" aria-label="View">
+            <button id="vgrid" aria-pressed="true">Grid</button
+            ><button id="vfocus" aria-pressed="false">Page</button>
+          </div>
+          <div class="rng">
+            <input
+              id="range"
+              placeholder="Select pages: 1-3, 5, 8-10"
+              aria-label="Select pages by number"
+              autocomplete="off"
+            /><button class="btn" id="rngbtn">Select</button>
+          </div>
+          <button class="btn" id="add">Add files</button>
+          <button class="btn" id="undo" hidden>Undo</button>
+          <button class="btn" id="redo" hidden>Redo</button>
+          <button class="btn" id="selall">Select all</button>
+        </div>
+        <div class="selbar" id="selbar" hidden>
+          <strong id="selct"></strong
+          ><button class="btn" id="rotsel" disabled>Rotate selected</button
+          ><button class="btn" id="delsel" disabled>Remove selected</button>
+        </div>
+        <div id="grid" role="list"></div>
+        <div id="focus" hidden>
+          <div id="strip" role="list" aria-label="Pages"></div>
+          <div>
+            <div id="stage">
+              <img id="big" alt="Selected page" /><span id="ld" hidden
+                >Sharpening…</span
+              >
+            </div>
+            <div class="fbar">
+              <button class="btn" id="fprev">Previous</button
+              ><span id="fpos"></span
+              ><button class="btn" id="fnext">Next</button
+              ><button class="btn" id="fl">Move earlier</button
+              ><button class="btn" id="fr">Move later</button
+              ><button class="btn" id="frot">Rotate</button
+              ><button class="btn" id="fsel" aria-pressed="false">Select</button
+              ><button class="btn" id="fdel">Remove</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <input
+        type="file"
+        id="file"
+        accept="application/pdf,image/jpeg,image/png"
+        multiple
+        hidden
+      />
+      <section id="helpview" hidden aria-label="Help">
+        <h2>How Pahina works</h2>
+        <p class="lead">
+          Each tool in one place. Nothing here changes your original files.
+        </p>
+        <article>
+          <h3>Add files</h3>
+          <p>
+            Drop PDFs, JPGs or PNGs anywhere on the page, or press Choose files.
+            Add more any time with Add files. They join in the order you add
+            them.
+          </p>
+        </article>
+        <article>
+          <h3>Start with one job</h3>
+          <p>
+            The job buttons on the first screen only set a starting point.
+            Compress turns compression on, and Split puts the cursor in the page
+            box. Every tool is still there afterward.
+          </p>
+        </article>
+        <article>
+          <h3>Grid and Page view</h3>
+          <p>
+            Grid shows every page so you can drag them into order. Page view
+            shows one page large with a strip beside it. Use Previous, Next or
+            the arrow keys.
+          </p>
+        </article>
+        <article>
+          <h3>Reorder</h3>
+          <p>
+            Drag a page to a new spot. On a phone, use the arrow buttons under
+            each page, or Move earlier and Move later in Page view.
+          </p>
+        </article>
+        <article>
+          <h3>Rotate</h3>
+          <p>
+            Each press turns a page 90°. To turn several at once, select them
+            and press Rotate selected.
+          </p>
+        </article>
+        <article>
+          <h3>Select pages</h3>
+          <p>
+            Click a page to select it, or type numbers like 1-3, 5, 8-10 in the
+            box and press Select. Selected pages can be rotated, removed or
+            saved on their own.
+          </p>
+        </article>
+        <article>
+          <h3>Remove, undo and redo</h3>
+          <p>
+            Remove takes a page out of this job only. Your original file isn’t
+            touched. Undo and Redo (Ctrl+Z and Ctrl+Y, or Cmd on a Mac) cover
+            removing, rotating and reordering pages.
+          </p>
+        </article>
+        <article>
+          <h3>Photos to PDF</h3>
+          <p>
+            JPG and PNG photos become pages. Under Options, Page size for photos
+            keeps each photo’s own shape or fits it to A4, Letter or Long bond
+            (8.5×13).
+          </p>
+        </article>
+        <article>
+          <h3>Compress</h3>
+          <p>
+            Under Options, Compress makes the photos inside a PDF smaller while
+            text, links and signatures stay. It only affects JPEG-type images,
+            so mostly-text files may not shrink.
+          </p>
+        </article>
+        <article>
+          <h3>Password-protected PDFs</h3>
+          <p>
+            If a PDF asks for a password, enter it. The saved copy has no
+            password, but its pages are saved as images, so the text can’t be
+            selected or searched.
+          </p>
+        </article>
+        <article>
+          <h3>Save</h3>
+          <p>
+            Save PDF saves every page, or only the selected ones if you picked
+            some. Set the file name under Options.
+          </p>
+        </article>
+        <article>
+          <h3>Save as images</h3>
+          <p>
+            Under Options, Save as turns each page into a PNG or JPG, with your
+            rotations applied. One page downloads as a single image, and several
+            pages download as one ZIP. Image quality is Standard (about 150 dpi)
+            or High resolution (about 300 dpi). Password-protected PDFs work
+            too.
+          </p>
+        </article>
+        <article>
+          <h3>Privacy</h3>
+          <p>
+            No file is sent to a server. Everything happens in your browser.
+          </p>
+        </article>
+      </section>
+      <p class="foot">
+        No file is sent to a server. Everything happens in your browser.
+      </p>
+    </main>
+    <div class="dock" id="dock" hidden>
+      <details class="opts">
+        <summary class="btn">Options</summary>
+        <div class="panel">
+          <label
+            >Filename
+            <input
+              id="name"
+              value="pahina-output"
+              spellcheck="false"
+              autocomplete="off"
+          /></label>
+          <label class="fmt"
+            >Save as
+            <select id="fmt">
+              <option value="pdf">One PDF</option>
+              <option value="png">Images (PNG)</option>
+              <option value="jpg">Images (JPG)</option>
+            </select></label
+          >
+          <label
+            class="iq"
+            hidden
+            title="Standard is about 150 dpi. High is about 300 dpi and makes bigger files."
+            >Image quality
+            <select id="iq">
+              <option value="std">Standard</option>
+              <option value="high">High resolution</option>
+            </select></label
+          >
+          <label
+            class="size"
+            hidden
+            title="PDF pages keep their own size. This only applies to JPG and PNG photos you added."
+            >Page size for photos
+            <select id="size">
+              <option value="asis">Match photo (as is)</option>
+              <option value="a4">A4</option>
+              <option value="letter">Letter (8.5×11)</option>
+              <option value="long">Long bond (8.5×13)</option>
+            </select></label
+          >
+          <label class="cmp"
+            >Compress
+            <select id="cmp">
+              <option value="off">Off</option>
+              <option value="small">Smaller file</option>
+              <option value="bal">Balanced</option>
+              <option value="high">Higher quality</option>
+            </select></label
+          >
+        </div>
+      </details>
+      <button class="btn primary" id="save">Save PDF</button>
+    </div>
+    <div
+      id="pw"
+      class="modal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pwt"
+    >
+      <div class="box">
+        <h2 id="pwt">Password needed</h2>
+        <p><strong id="pwname"></strong> is password-protected.</p>
+        <p class="pwerr" id="pwerr" hidden>
+          That password didn’t work. Try again.
+        </p>
+        <input
+          id="pwin"
+          type="password"
+          autocomplete="off"
+          aria-label="PDF password"
+        />
+        <div class="mrow">
+          <button class="btn" id="pwno">Skip file</button
+          ><button class="btn primary" id="pwok">Unlock</button>
+        </div>
+        <p class="note">
+          The saved copy has no password, and its pages are saved as images.
+        </p>
+      </div>
+    </div>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
