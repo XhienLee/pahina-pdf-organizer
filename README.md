@@ -95,6 +95,11 @@ use the mouse wheel, or the + and - keys) to zoom up to 500%. **Fit** resets it.
 Drag over the page to select text, then copy it. This works on pages with real
 text, and on scanned pages once OCR has read them.
 
+## Theme
+
+Press **Theme** at the top to switch between Auto (follows your device), Light
+and Dark. Pahina remembers your choice on this device.
+
 ## Shortcuts
 
 | Keys | Action |

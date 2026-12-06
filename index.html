@@ -13,11 +13,22 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
+    <script>
+      try {
+        var t = localStorage.getItem("pahina-theme");
+        if (t === "light" || t === "dark")
+          document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    </script>
   </head>
   <body>
     <header>
       <h1>Pahina</h1>
-      <button class="btn" id="helpbtn">Help</button>
+      <span class="hbtns"
+        ><button class="btn" id="themebtn" aria-label="Change theme">
+          Theme: Auto</button
+        ><button class="btn" id="helpbtn">Help</button></span
+      >
     </header>
     <main>
       <section id="drop" aria-label="Add files">
@@ -270,6 +281,14 @@
             data. You can keep working while it runs, and Cancel stops it. Saved
             PDFs keep the page image with invisible text over it, so the text
             can be selected and searched. OCR may contain mistakes.
+          </p>
+        </article>
+        <h2 class="grp">Look</h2>
+        <article>
+          <h3>Theme</h3>
+          <p>
+            Press Theme at the top to switch between Auto (follows your device),
+            Light and Dark. Pahina remembers your choice on this device.
           </p>
         </article>
         <h2 class="grp">Privacy</h2>

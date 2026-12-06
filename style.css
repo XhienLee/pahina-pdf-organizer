@@ -738,3 +738,4 @@ button {
 img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .st.target{outline:3px solid var(--blue);outline-offset:2px}
 #helpview h2.grp{font-size:1.15rem;margin:14px 0 0;color:var(--mute)}
+.hbtns{display:flex;gap:8px}
