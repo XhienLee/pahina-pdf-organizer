@@ -52,7 +52,34 @@
     del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
     r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    dup: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    blank:
+      '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 11v6M9 14h6"/></svg>',
   };
+  var BLANKTHUMB =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='85'%3E%3Crect width='60' height='85' fill='white'/%3E%3C/svg%3E",
+    blankSrc = -1;
+  function blankPage() {
+    if (blankSrc < 0)
+      blankSrc = sources.push({ type: "blank", name: "Blank" }) - 1;
+    return {
+      id: ++uid,
+      src: blankSrc,
+      num: 0,
+      rot: 0,
+      w: 595.28,
+      h: 841.89,
+      thumb: BLANKTHUMB,
+      sel: false,
+      label: "Blank page",
+    };
+  }
+  function dupAt(i) {
+    var c = Object.assign({}, pages[i]);
+    c.id = ++uid;
+    c.sel = false;
+    pages.splice(i + 1, 0, c);
+  }
 
   function toast(msg, err) {
     var t = $("#toast");
@@ -287,6 +314,16 @@
         '">' +
         ICON.rot +
         "</button>" +
+        '<button data-a="dup" aria-label="Duplicate page ' +
+        (i + 1) +
+        '" title="Duplicate">' +
+        ICON.dup +
+        "</button>" +
+        '<button data-a="blank" aria-label="Insert blank page after page ' +
+        (i + 1) +
+        '" title="Insert blank page after">' +
+        ICON.blank +
+        "</button>" +
         '<button class="del" data-a="del" aria-label="Remove page ' +
         (i + 1) +
         '">' +
@@ -321,18 +358,35 @@
       sel = pages.filter(function (p) {
         return p.sel;
       }).length,
-      pdf = f === "pdf";
-    document.querySelector(".dock .size").hidden = !(
-      pdf &&
+      img = f === "png" || f === "jpg",
+      q = function (c) {
+        return document.querySelector(".dock " + c);
+      };
+    q(".size").hidden = !(
+      !img &&
       pages.some(function (p) {
         return sources[p.src].type === "img";
       })
     );
-    document.querySelector(".dock .cmp").hidden = !pdf;
-    document.querySelector(".dock .iq").hidden = pdf;
-    var what = sel ? "Save " + sel + " selected" : "Save all " + pages.length;
-    $("#save").textContent = pdf ? what : what + " as " + f.toUpperCase();
+    q(".cmp").hidden = img;
+    q(".iq").hidden = !img;
+    q(".chunk").hidden = f !== "chunks";
+    q(".tkb").hidden = img || $("#cmp").value !== "target";
+    q(".adds").hidden = img;
+    var n = sel || pages.length,
+      what = sel ? "Save " + sel + " selected" : "Save all " + n;
+    $("#save").textContent =
+      f === "pdf"
+        ? what
+        : img
+          ? what + " as " + f.toUpperCase()
+          : f === "each"
+            ? "Save " + n + " as separate PDFs"
+            : "Save as PDFs of " +
+              (parseInt($("#chunk").value) || 1) +
+              " pages";
   }
+  $("#cmp").onchange = $("#chunk").oninput = syncOpts;
   $("#fmt").onchange = syncOpts;
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
@@ -361,7 +415,15 @@
       var a = b.dataset.a;
       if (a === "l") move(i, i - 1);
       else if (a === "r") move(i, i + 1);
-      else if (a === "rot") {
+      else if (a === "dup") {
+        snap();
+        dupAt(i);
+        render();
+      } else if (a === "blank") {
+        snap();
+        pages.splice(i + 1, 0, blankPage());
+        render();
+      } else if (a === "rot") {
         snap();
         pages[i].rot = (pages[i].rot + 90) % 360;
         render();
@@ -618,6 +680,58 @@
   $("#fsel").onclick = function () {
     pages[cur].sel = !pages[cur].sel;
     render();
+  };
+  $("#fdup").onclick = function () {
+    snap();
+    dupAt(cur);
+    cur++;
+    render();
+  };
+  $("#fblank").onclick = function () {
+    snap();
+    pages.splice(cur + 1, 0, blankPage());
+    cur++;
+    render();
+  };
+  $("#sample").onclick = async function () {
+    var L = PDFLib,
+      d = await L.PDFDocument.create(),
+      f = await d.embedFont(L.StandardFonts.HelveticaBold),
+      cols = [
+        [0.15, 0.27, 0.85],
+        [0.88, 0.56, 0.17],
+        [0.12, 0.62, 0.48],
+      ];
+    for (var i = 0; i < 6; i++) {
+      var land = i === 3,
+        pg = d.addPage(land ? [842, 595] : [595, 842]),
+        sz = pg.getSize(),
+        c = L.rgb.apply(null, cols[i % 3]);
+      pg.drawRectangle({
+        x: 0,
+        y: 0,
+        width: sz.width,
+        height: sz.height,
+        color: c,
+        opacity: 0.12,
+      });
+      pg.drawText(String(i + 1), {
+        x: sz.width / 2 - 40,
+        y: sz.height / 2 - 50,
+        size: 150,
+        font: f,
+        color: c,
+      });
+      pg.drawText("Sample page " + (i + 1) + (land ? " (landscape)" : ""), {
+        x: 40,
+        y: sz.height - 60,
+        size: 22,
+        font: f,
+      });
+    }
+    addFiles([
+      new File([await d.save()], "sample.pdf", { type: "application/pdf" }),
+    ]);
   };
   $("#fdel").onclick = function () {
     snap();
@@ -948,7 +1062,17 @@
     var s = sources[p.src],
       cv = document.createElement("canvas"),
       g;
-    if (s.type === "pdf") {
+    if (s.type === "blank") {
+      var kb = Math.min(dpi / 72, cap / 841.89),
+        bw = Math.round(595.28 * kb),
+        bh = Math.round(841.89 * kb),
+        sw0 = p.rot % 180 !== 0;
+      cv.width = sw0 ? bh : bw;
+      cv.height = sw0 ? bw : bh;
+      g = cv.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, cv.width, cv.height);
+    } else if (s.type === "pdf") {
       var pg = await s.doc.getPage(p.num + 1),
         rot = ((((pg.rotate || 0) + p.rot) % 360) + 360) % 360;
       var v1 = pg.getViewport({ scale: 1, rotation: rot }),
@@ -1031,6 +1155,153 @@
     btn.disabled = false;
     btn.textContent = old;
   }
+  async function buildPdf(list, cache) {
+    var L = PDFLib,
+      out = await L.PDFDocument.create(),
+      lk = 0,
+      ns = 0,
+      missed = 0;
+    for (var p of list) {
+      var s = sources[p.src],
+        pg;
+      if (s.type === "blank") {
+        out.addPage([595.28, 841.89]).setRotation(L.degrees(p.rot));
+      } else if (s.type === "pdf") {
+        if (!cache[p.src])
+          cache[p.src] = await L.PDFDocument.load(s.bytes, {
+            ignoreEncryption: true,
+          });
+        if (cache[p.src].isEncrypted && s.doc) {
+          var pj = await s.doc.getPage(p.num + 1),
+            vp = pj.getViewport({ scale: 1 }),
+            v2 = pj.getViewport({
+              scale: Math.min(2.2, 2600 / Math.max(vp.width, vp.height)),
+            }),
+            c2 = document.createElement("canvas");
+          c2.width = Math.round(v2.width);
+          c2.height = Math.round(v2.height);
+          await pj.render({ canvasContext: c2.getContext("2d"), viewport: v2 })
+            .promise;
+          var jb = await new Promise(function (r) {
+            c2.toBlob(r, "image/jpeg", 0.85);
+          });
+          var jm = await out.embedJpg(new Uint8Array(await jb.arrayBuffer()));
+          var np = out.addPage([vp.width, vp.height]);
+          np.drawImage(jm, { x: 0, y: 0, width: vp.width, height: vp.height });
+          np.setRotation(L.degrees(p.rot));
+          lk++;
+        } else {
+          var cp = (await out.copyPages(cache[p.src], [p.num]))[0];
+          cp.setRotation(
+            L.degrees(((cp.getRotation().angle || 0) + p.rot) % 360),
+          );
+          out.addPage(cp);
+        }
+      } else {
+        var im =
+          s.mime === "image/png"
+            ? await out.embedPng(s.bytes)
+            : await out.embedJpg(s.bytes);
+        var land = im.width > im.height,
+          v = $("#size").value,
+          sz = { a4: [595.28, 841.89], letter: [612, 792], long: [612, 936] }[
+            v
+          ],
+          W,
+          H;
+        if (sz) {
+          W = land ? sz[1] : sz[0];
+          H = land ? sz[0] : sz[1];
+        } else {
+          var k0 = 841.89 / Math.max(im.width, im.height);
+          W = im.width * k0;
+          H = im.height * k0;
+        }
+        var k = Math.min(W / im.width, H / im.height),
+          w = im.width * k,
+          h = im.height * k;
+        pg = out.addPage([W, H]);
+        pg.drawImage(im, {
+          x: (W - w) / 2,
+          y: (H - h) / 2,
+          width: w,
+          height: h,
+        });
+        pg.setRotation(L.degrees(p.rot));
+      }
+    }
+    var pn = $("#pnum").checked,
+      wm = $("#wm").checked;
+    if (pn || wm) {
+      var font = await out.embedFont(L.StandardFonts.Helvetica),
+        start = parseInt($("#pstart").value) || 1,
+        txt = $("#wmtext").value.trim() || "CONFIDENTIAL";
+      out.getPages().forEach(function (pg2, i) {
+        var z = pg2.getSize();
+        if (wm) {
+          var fs = Math.min(
+              90,
+              (Math.min(z.width, z.height) * 1.2) / (txt.length * 0.6),
+            ),
+            tw = font.widthOfTextAtSize(txt, fs),
+            c45 = Math.SQRT1_2;
+          pg2.drawText(txt, {
+            x: z.width / 2 - (tw / 2) * c45 + fs * 0.35 * c45,
+            y: z.height / 2 - (tw / 2) * c45 - fs * 0.35 * c45,
+            size: fs,
+            font: font,
+            color: L.rgb(0.5, 0.5, 0.5),
+            opacity: 0.25,
+            rotate: L.degrees(45),
+          });
+        }
+        if (pn) {
+          var t = String(start + i);
+          pg2.drawText(t, {
+            x: (z.width - font.widthOfTextAtSize(t, 10)) / 2,
+            y: 20,
+            size: 10,
+            font: font,
+            color: L.rgb(0.2, 0.2, 0.2),
+          });
+        }
+      });
+    }
+    if ($("#strip-meta").checked) {
+      out.setTitle("");
+      out.setAuthor("");
+      out.setSubject("");
+      out.setKeywords([]);
+      out.setCreator("");
+      out.setProducer("");
+    }
+    var cm = $("#cmp").value,
+      tgt = 0;
+    if (cm === "target") {
+      tgt = Math.max(10, parseInt($("#tkb").value) || 200) * 1024;
+      var lv = [
+        [0.7, 1700],
+        [0.55, 1300],
+        [0.4, 1000],
+        [0.3, 800],
+        [0.2, 600],
+      ];
+      for (var j = 0; j < lv.length; j++) {
+        ns += await shrink(out, lv[j][0], lv[j][1]);
+        if ((await out.save()).length <= tgt) break;
+      }
+    } else if (cm !== "off") {
+      var pr = { small: [0.5, 1200], bal: [0.7, 1700], high: [0.85, 2400] }[cm];
+      ns = await shrink(out, pr[0], pr[1]);
+    }
+    var bytes = await out.save();
+    return {
+      bytes: bytes,
+      lk: lk,
+      ns: ns,
+      miss: tgt && bytes.length > tgt ? tgt : 0,
+    };
+  }
   $("#save").onclick = async function () {
     var btn = $("#save"),
       list = pages.filter(function (p) {
@@ -1038,133 +1309,81 @@
       });
     if (!list.length) list = pages.slice();
     if (!list.length) return;
-    if ($("#fmt").value !== "pdf") {
+    var f = $("#fmt").value;
+    if (f === "png" || f === "jpg") {
       await saveImages(list, btn);
       return;
     }
     btn.disabled = true;
     var old = btn.textContent;
-    btn.textContent = "Building…";
     try {
-      var L = PDFLib,
-        out = await L.PDFDocument.create(),
+      var n =
+          f === "pdf"
+            ? list.length
+            : f === "each"
+              ? 1
+              : Math.max(1, parseInt($("#chunk").value) || 1),
+        groups = [];
+      for (var i = 0; i < list.length; i += n)
+        groups.push(list.slice(i, i + n));
+      var base = baseName(),
+        files = [],
         cache = {},
-        lk = 0;
-      for (var p of list) {
-        var s = sources[p.src],
-          pg;
-        if (s.type === "pdf") {
-          if (!cache[p.src])
-            cache[p.src] = await L.PDFDocument.load(s.bytes, {
-              ignoreEncryption: true,
-            });
-          if (cache[p.src].isEncrypted && s.doc) {
-            var pj = await s.doc.getPage(p.num + 1),
-              vp = pj.getViewport({ scale: 1 }),
-              v2 = pj.getViewport({
-                scale: Math.min(2.2, 2600 / Math.max(vp.width, vp.height)),
-              }),
-              c2 = document.createElement("canvas");
-            c2.width = Math.round(v2.width);
-            c2.height = Math.round(v2.height);
-            await pj.render({
-              canvasContext: c2.getContext("2d"),
-              viewport: v2,
-            }).promise;
-            var jb = await new Promise(function (r) {
-              c2.toBlob(r, "image/jpeg", 0.85);
-            });
-            var jm = await out.embedJpg(new Uint8Array(await jb.arrayBuffer()));
-            var np = out.addPage([vp.width, vp.height]);
-            np.drawImage(jm, {
-              x: 0,
-              y: 0,
-              width: vp.width,
-              height: vp.height,
-            });
-            np.setRotation(L.degrees(p.rot));
-            lk++;
-          } else {
-            var cp = (await out.copyPages(cache[p.src], [p.num]))[0];
-            var base = cp.getRotation().angle || 0;
-            cp.setRotation(L.degrees((base + p.rot) % 360));
-            out.addPage(cp);
-          }
-        } else {
-          var im =
-            s.mime === "image/png"
-              ? await out.embedPng(s.bytes)
-              : await out.embedJpg(s.bytes);
-          var land = im.width > im.height,
-            v = $("#size").value,
-            sz = { a4: [595.28, 841.89], letter: [612, 792], long: [612, 936] }[
-              v
-            ],
-            W,
-            H;
-          if (sz) {
-            W = land ? sz[1] : sz[0];
-            H = land ? sz[0] : sz[1];
-          } else {
-            var k0 = 841.89 / Math.max(im.width, im.height);
-            W = im.width * k0;
-            H = im.height * k0;
-          }
-          var k = Math.min(W / im.width, H / im.height),
-            w = im.width * k,
-            h = im.height * k;
-          pg = out.addPage([W, H]);
-          pg.drawImage(im, {
-            x: (W - w) / 2,
-            y: (H - h) / 2,
-            width: w,
-            height: h,
-          });
-          pg.setRotation(L.degrees(p.rot));
-        }
+        lk = 0,
+        ns = 0,
+        miss = 0,
+        total = 0,
+        digits = String(groups.length).length;
+      for (var g = 0; g < groups.length; g++) {
+        btn.textContent =
+          groups.length > 1
+            ? "File " + (g + 1) + " of " + groups.length + "…"
+            : "Building…";
+        var r = await buildPdf(groups[g], cache);
+        lk += r.lk;
+        ns += r.ns;
+        miss = miss || r.miss;
+        total += r.bytes.length;
+        var num = String(g + 1);
+        while (num.length < digits) num = "0" + num;
+        files.push({
+          name: groups.length === 1 ? base + ".pdf" : base + "-" + num + ".pdf",
+          data: r.bytes,
+        });
       }
-      var cm = $("#cmp").value,
-        ns = 0;
-      if (cm !== "off") {
-        btn.textContent = "Compressing…";
-        var pr = { small: [0.5, 1200], bal: [0.7, 1700], high: [0.85, 2400] }[
-          cm
-        ];
-        ns = await shrink(out, pr[0], pr[1]);
+      var nm;
+      if (files.length === 1) {
+        nm = files[0].name;
+        download(new Blob([files[0].data], { type: "application/pdf" }), nm);
+      } else {
+        nm = base + ".zip";
+        download(makeZip(files), nm);
       }
-      var bytes = await out.save();
-      var nm =
-        ($("#name").value || "pahina-output")
-          .replace(/[\\/:*?"<>|]+/g, "-")
-          .replace(/\.pdf$/i, "") + ".pdf";
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob([bytes], { type: "application/pdf" }),
-      );
-      a.download = nm;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      var mb = (bytes.length / 1048576).toFixed(2);
+      var cm = $("#cmp").value;
       toast(
         "Saved " +
           list.length +
           (list.length === 1 ? " page" : " pages") +
+          (files.length > 1 ? " in " + files.length + " PDFs" : "") +
           " as " +
           nm +
           " (" +
-          mb +
+          (total / 1048576).toFixed(2) +
           " MB)." +
-          (cm !== "off" && !ns
-            ? " No compressible photos were found, so the size didn’t change."
-            : "") +
+          (miss
+            ? " Couldn’t get under " +
+              Math.round(miss / 1024) +
+              " KB. This is the smallest it would go."
+            : cm !== "off" && !ns
+              ? " No compressible photos were found, so the size didn’t change."
+              : "") +
           (lk
             ? " Password-protected pages were saved as images, so their text can’t be selected."
             : ""),
       );
     } catch (e) {
       toast(
-        "Couldn’t build the PDF. One of the files may be protected or damaged.",
+        "Couldn’t build the PDF. One of the files may be protected or damaged, or the watermark has characters this font can’t draw.",
         true,
       );
     }

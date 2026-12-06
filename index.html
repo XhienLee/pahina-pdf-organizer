@@ -42,6 +42,9 @@
             ><button class="btn" data-task="photos">Photos to PDF</button
             ><button class="btn" data-task="images">PDF to images</button>
           </div>
+          <p class="smp">
+            <button class="link" id="sample">Try with a sample PDF</button>
+          </p>
         </div>
       </section>
       <section id="work" hidden>
@@ -90,7 +93,9 @@
               ><button class="btn" id="fr">Move later</button
               ><button class="btn" id="frot">Rotate</button
               ><button class="btn" id="fsel" aria-pressed="false">Select</button
-              ><button class="btn" id="fdel">Remove</button>
+              ><button class="btn" id="fdel">Remove</button
+              ><button class="btn" id="fdup">Duplicate</button
+              ><button class="btn" id="fblank">Add blank after</button>
             </div>
           </div>
         </div>
@@ -203,6 +208,35 @@
           </p>
         </article>
         <article>
+          <h3>Split into several PDFs</h3>
+          <p>
+            Under Options, Save as lets you make one PDF per page, or a new PDF
+            every N pages. Several files download as one ZIP.
+          </p>
+        </article>
+        <article>
+          <h3>Duplicate and blank pages</h3>
+          <p>
+            Use the copy icon on a page to duplicate it, and the page-plus icon
+            to insert a blank page after it.
+          </p>
+        </article>
+        <article>
+          <h3>Page numbers, watermark and privacy info</h3>
+          <p>
+            Under Options, open Add to pages to number pages, stamp a text
+            watermark, or clear the author and title stored in the file. Numbers
+            on rotated pages turn with the page.
+          </p>
+        </article>
+        <article>
+          <h3>Compress to a size</h3>
+          <p>
+            Choose Under a size and type a limit in KB. Pahina lowers photo
+            quality step by step and tells you if it can’t reach it.
+          </p>
+        </article>
+        <article>
           <h3>Privacy</h3>
           <p>
             No file is sent to a server. Everything happens in your browser.
@@ -229,6 +263,8 @@
             >Save as
             <select id="fmt">
               <option value="pdf">One PDF</option>
+              <option value="each">One PDF per page</option>
+              <option value="chunks">Split every N pages</option>
               <option value="png">Images (PNG)</option>
               <option value="jpg">Images (JPG)</option>
             </select></label
@@ -262,8 +298,35 @@
               <option value="small">Smaller file</option>
               <option value="bal">Balanced</option>
               <option value="high">Higher quality</option>
+              <option value="target">Under a size…</option>
             </select></label
           >
+          <label class="chunk" hidden
+            >Pages per file <input id="chunk" type="number" min="1" value="2"
+          /></label>
+          <label class="tkb" hidden
+            >Target size (KB)
+            <input id="tkb" type="number" min="10" value="200"
+          /></label>
+          <details class="adds">
+            <summary>Add to pages</summary>
+            <label class="chk"
+              ><input id="pnum" type="checkbox" /> Page numbers, starting at
+              <input id="pstart" type="number" value="1"
+            /></label>
+            <label class="chk"
+              ><input id="wm" type="checkbox" /> Watermark
+              <input
+                id="wmtext"
+                value="CONFIDENTIAL"
+                spellcheck="false"
+                autocomplete="off"
+            /></label>
+            <label class="chk"
+              ><input id="strip-meta" type="checkbox" /> Remove author and title
+              info</label
+            >
+          </details>
         </div>
       </details>
       <button class="btn primary" id="save">Save PDF</button>
