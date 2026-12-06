@@ -61,7 +61,7 @@
           <div class="rng">
             <input
               id="range"
-              placeholder="Select pages: 1-3, 5, 8-10"
+              placeholder="Select: 1-3, 5, odd, even, every 3"
               aria-label="Select pages by number"
               autocomplete="off"
             /><button class="btn" id="rngbtn">Select</button>
@@ -69,12 +69,14 @@
           <button class="btn" id="add">Add files</button>
           <button class="btn" id="undo" hidden>Undo</button>
           <button class="btn" id="redo" hidden>Redo</button>
+          <button class="btn" id="rev">Reverse order</button>
           <button class="btn" id="selall">Select all</button>
         </div>
         <div class="selbar" id="selbar" hidden>
           <strong id="selct"></strong
           ><button class="btn" id="rotsel" disabled>Rotate selected</button
-          ><button class="btn" id="delsel" disabled>Remove selected</button>
+          ><button class="btn" id="delsel" disabled>Remove selected</button
+          ><button class="btn" id="addafter">Add files after these</button>
         </div>
         <div id="grid" role="list"></div>
         <div id="focus" hidden>
@@ -109,9 +111,6 @@
       />
       <section id="helpview" hidden aria-label="Help">
         <h2>How Pahina works</h2>
-        <p class="lead">
-          Each tool in one place. Nothing here changes your original files.
-        </p>
         <article>
           <h3>Add files</h3>
           <p>
@@ -124,8 +123,9 @@
           <h3>Start with one job</h3>
           <p>
             The job buttons on the first screen only set a starting point.
-            Compress turns compression on, and Split puts the cursor in the page
-            box. Every tool is still there afterward.
+            Compress turns compression on, Split puts the cursor in the page
+            box, and PDF to images sets Save as to PNG. The start screen also
+            has a sample PDF to try. Every tool is still there afterward.
           </p>
         </article>
         <article>
@@ -225,8 +225,8 @@
           <h3>Page numbers, watermark and privacy info</h3>
           <p>
             Under Options, open Add to pages to number pages, stamp a text
-            watermark, or clear the author and title stored in the file. Numbers
-            on rotated pages turn with the page.
+            watermark, or edit or clear the title, author, subject and keywords
+            stored in the file. Numbers on rotated pages turn with the page.
           </p>
         </article>
         <article>
@@ -234,6 +234,28 @@
           <p>
             Choose Under a size and type a limit in KB. Pahina lowers photo
             quality step by step and tells you if it can’t reach it.
+          </p>
+        </article>
+        <article>
+          <h3>Reverse and quick select</h3>
+          <p>
+            Reverse order flips all pages. In the select box, type odd, even or
+            every 3 (or mix with numbers, like 1-3, odd).
+          </p>
+        </article>
+        <article>
+          <h3>Insert files in the middle</h3>
+          <p>
+            Select a page and press Add files after these. New pages go after
+            the last selected page.
+          </p>
+        </article>
+        <article>
+          <h3>Resize and pages per sheet</h3>
+          <p>
+            Under Options, Add to pages, fit every page to A4, Letter or Long
+            bond, or put 2 or 4 pages on each sheet for printing. Links and form
+            fields on those pages are not kept.
           </p>
         </article>
         <article>
@@ -310,6 +332,23 @@
           /></label>
           <details class="adds">
             <summary>Add to pages</summary>
+            <label class="chk fld"
+              >Pages per sheet
+              <select id="persheet">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="4">4</option>
+              </select></label
+            >
+            <label class="chk fld"
+              >Resize pages to
+              <select id="psize">
+                <option value="keep">Keep as is</option>
+                <option value="a4">A4</option>
+                <option value="letter">Letter</option>
+                <option value="long">Long bond</option>
+              </select></label
+            >
             <label class="chk"
               ><input id="pnum" type="checkbox" /> Page numbers, starting at
               <input id="pstart" type="number" value="1"
@@ -322,9 +361,28 @@
                 spellcheck="false"
                 autocomplete="off"
             /></label>
+            <p class="note" style="margin: 0 0 6px">
+              File info (from the first PDF you added; edit or clear)
+            </p>
+            <label class="chk fld"
+              >Title <input id="mtitle" autocomplete="off"
+            /></label>
+            <label class="chk fld"
+              >Author <input id="mauthor" autocomplete="off"
+            /></label>
+            <label class="chk fld"
+              >Subject <input id="msubject" autocomplete="off"
+            /></label>
+            <label class="chk fld"
+              >Keywords
+              <input
+                id="mkeys"
+                placeholder="comma, separated"
+                autocomplete="off"
+            /></label>
             <label class="chk"
-              ><input id="strip-meta" type="checkbox" /> Remove author and title
-              info</label
+              ><input id="strip-meta" type="checkbox" /> Remove all file info
+              instead</label
             >
           </details>
         </div>

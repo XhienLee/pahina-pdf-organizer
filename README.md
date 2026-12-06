@@ -63,7 +63,7 @@ page or Split every N pages. Several files download as one ZIP.
 **Compress to a size.** Set **Compress** to Under a size and type a limit in KB.
 If it can't get there, Pahina says so.
 
-**Page numbers, watermark, privacy info.** Under **Options**, open **Add to pages**.
+**Page numbers, watermark, file info.** Under **Options**, open **Add to pages**. You can edit the Title, Author, Subject and Keywords, or remove all file info.
 
 **Duplicate or add a blank page.** Use the copy and page-plus icons on a page.
 
