@@ -28,10 +28,44 @@ export function setActiveMark(i) {
 
 export const currentPage = () => state.pages[state.cur];
 
+// 100% zoom makes the page fill the width of the view (up to 1100 px), so
+// it can be read without zooming; scroll down to see the rest of it.
+const MAX_WIDTH = 1100;
+const fitWidth = (p, stage) => fitSize(p, Math.min(stage.clientWidth * 0.94, MAX_WIDTH), Infinity);
+
+// The smallest zoom shows the whole page at once.
+function minZoom(p) {
+  const stage = $("#stage"),
+    whole = fitSize(p, stage.clientWidth * 0.94, stage.clientHeight * 0.94);
+  return Math.min(1, whole.w / fitWidth(p, stage).w);
+}
+
+// Size of the page picture on screen, in device pixels (longest side).
+function shownPx(p) {
+  const d = fitWidth(p, $("#stage"));
+  return Math.max(d.w, d.h) * zoom * (window.devicePixelRatio || 1);
+}
+
+// Makes the view box (and the strip beside it) reach down to the Save bar,
+// wherever the toolbar above it ends up, so no part of it hides behind the bar.
+function sizeStage() {
+  const stage = $("#stage"),
+    dock = $("#dock"),
+    top = stage.getBoundingClientRect().top + window.scrollY,
+    bar = dock && !dock.hidden ? dock.offsetHeight : 0,
+    nav = document.querySelector(".fbar"),
+    below = nav ? nav.offsetHeight + 16 : 0, // the Previous / Next row under the page
+    h = Math.max(420, Math.round(window.innerHeight - top - bar - below - 16)) + "px";
+  if (stage.style.height !== h) stage.style.height = $("#strip").style.maxHeight = h;
+}
+
 // Sizes the page box for the current zoom and rotation.
 function layoutBig(p) {
+  sizeStage();
+  zoom = Math.max(minZoom(p), Math.min(5, zoom));
+  $("#zpct").textContent = Math.round(zoom * 100) + "%";
   const stage = $("#stage"),
-    d = fitSize(p, stage.offsetWidth * 0.94, stage.offsetHeight * 0.94),
+    d = fitWidth(p, stage),
     w = d.w * zoom,
     h = d.h * zoom,
     sideways = p.rot % 180 !== 0,
@@ -56,8 +90,11 @@ export function refreshOverlay() {
   if (extraPainter) extraPainter(layer, p);
 }
 
+// The normal picture is 1400 px; a sharper one is drawn when the page is shown bigger.
+const BIG_PX = 1400;
+const needsSharp = (p) => shownPx(p) > BIG_PX * 1.1;
 const bestPicture = (p) =>
-  zoom >= 1.3 && sharp.id === p.id && sharp.url ? sharp.url : p.big || p.thumb;
+  needsSharp(p) && sharp.id === p.id && sharp.url ? sharp.url : p.big || p.thumb;
 
 export function setZoom(z) {
   const p = currentPage(),
@@ -69,9 +106,12 @@ export function setZoom(z) {
     fx = (stage.scrollLeft + stage.clientWidth / 2) / hold.offsetWidth;
     fy = (stage.scrollTop + stage.clientHeight / 2) / hold.offsetHeight;
   }
-  zoom = Math.max(1, Math.min(5, z));
-  $("#zpct").textContent = Math.round(zoom * 100) + "%";
-  if (!p) return;
+  zoom = z;
+  if (!p) {
+    zoom = Math.max(0.2, Math.min(5, zoom));
+    $("#zpct").textContent = Math.round(zoom * 100) + "%";
+    return;
+  }
   layoutBig(p);
   $("#big").src = bestPicture(p);
   stage.scrollLeft = fx * hold.offsetWidth - stage.clientWidth / 2;
@@ -85,9 +125,9 @@ function sharpen() {
   clearTimeout(sharpTimer);
   sharpTimer = setTimeout(async () => {
     const p = currentPage();
-    if (state.view !== "focus" || !p || zoom < 1.3) return;
+    if (state.view !== "focus" || !p || !needsSharp(p)) return;
     if (state.sources[p.src].type === "blank") return;
-    const px = Math.min(4200, Math.round(1400 * zoom)),
+    const px = Math.min(4200, Math.round(shownPx(p))),
       id = p.id;
     if (sharp.id === id && sharp.px >= px && sharp.fx === p.fx) {
       $("#big").src = sharp.url;
@@ -98,7 +138,7 @@ function sharpen() {
       const c = await drawPage(p, px);
       sharp = { id, px, fx: p.fx, url: c.toDataURL("image/jpeg", 0.85) };
       c.width = c.height = 0;
-      if (currentPage() && currentPage().id === id && zoom >= 1.3) $("#big").src = sharp.url;
+      if (currentPage() && currentPage().id === id && needsSharp(currentPage())) $("#big").src = sharp.url;
     } catch (_) {}
     $("#ld").hidden = true;
   }, 250);
@@ -267,7 +307,7 @@ export function renderPageView() {
   $("#ld").hidden = true;
   if (!p.big && state.sources[p.src].type !== "blank") {
     $("#ld").hidden = false;
-    drawPage(p, 1400)
+    drawPage(p, BIG_PX)
       .then((c) => {
         p.big = c.toDataURL("image/jpeg", 0.85);
         c.width = c.height = 0;
@@ -416,6 +456,7 @@ export function setupPageView() {
     if (state.view === "focus" && currentPage()) {
       layoutBig(currentPage());
       refreshOverlay();
+      sharpen();
     }
   });
 }

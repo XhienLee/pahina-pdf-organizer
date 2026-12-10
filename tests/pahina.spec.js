@@ -95,8 +95,16 @@ async function dragOnPage(page, x0, y0, x1, y1) {
   await page.mouse.move(b.x + x1 * b.width, b.y + y1 * b.height, { steps: 4 });
   await page.mouse.up();
 }
+// Clicks a spot on the page in Page view, scrolling it into view first
+// (pages open at full width, so the lower part may be below the fold).
 async function clickOnPage(page, x, y) {
-  const b = await pageBox(page);
+  let b = await pageBox(page);
+  await page.evaluate((py) => {
+    const stage = document.querySelector("#stage"),
+      s = stage.getBoundingClientRect();
+    stage.scrollTop += py - (s.top + s.height / 2);
+  }, b.y + y * b.height);
+  b = await pageBox(page);
   await page.mouse.click(b.x + x * b.width, b.y + y * b.height);
 }
 
@@ -222,8 +230,9 @@ test.describe("page tools", () => {
     await page.click("#sigok");
     await expect(page.locator("#ov .mark")).toHaveCount(4);
     // Move the text mark.
-    const mark = page.locator("#ov .mark").first(),
-      before = await mark.boundingBox();
+    const mark = page.locator("#ov .mark").first();
+    await mark.scrollIntoViewIfNeeded();
+    const before = await mark.boundingBox();
     await page.mouse.move(before.x + 5, before.y + 5);
     await page.mouse.down();
     await page.mouse.move(before.x + 60, before.y + 45, { steps: 5 });
