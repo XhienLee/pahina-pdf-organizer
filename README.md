@@ -8,6 +8,8 @@ images. No account, no signup, nothing to install.
 
 **Live site:** <https://pahina-pdf.ninthlifelabs.workers.dev>
 
+[![Pahina's start page: drop PDFs or photos, or pick a job such as Merge files, Compress or Reorder pages](docs/screenshot.png)](https://pahina-pdf.ninthlifelabs.workers.dev)
+
 This README has two parts:
 
 1. [Using Pahina](#part-1-using-pahina), for people who just want to use the site
