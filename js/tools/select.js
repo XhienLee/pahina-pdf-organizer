@@ -2,7 +2,7 @@
 // them (Find).
 import { state, render, pageKey } from "../core/state.js";
 import { $, toast, plural } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 
 // Turns "1-3, 5, odd" into a set of page numbers (from 1).
 // Returns null if something in it isn't understood.

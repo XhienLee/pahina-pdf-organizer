@@ -35,10 +35,6 @@
       <h1>Pahina</h1>
       <span class="hbtns">
         <button class="btn" id="installbtn" hidden>Install app</button>
-        <select id="langsel" aria-label="Language" data-no-i18n>
-          <option value="en">English</option>
-          <option value="fil">Filipino</option>
-        </select>
         <button class="btn" id="themebtn" aria-label="Change theme">
           Theme: Auto
         </button>
@@ -488,11 +484,10 @@
           </p>
         </article>
         <article>
-          <h3>Theme and language</h3>
+          <h3>Theme</h3>
           <p>
             Press Theme at the top to switch between Auto (follows your device),
-            Light and Dark. Choose English or Filipino from the language menu.
-            Pahina remembers both on this device.
+            Light and Dark. Pahina remembers your choice on this device.
           </p>
         </article>
         <article>
@@ -671,7 +666,7 @@
     <div id="pw" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pwt">
       <div class="box">
         <h2 id="pwt">Password needed</h2>
-        <p><strong id="pwname" data-no-i18n></strong> is password-protected.</p>
+        <p><strong id="pwname"></strong> is password-protected.</p>
         <p class="pwerr" id="pwerr" hidden>That password didn’t work. Try again.</p>
         <input id="pwin" type="password" autocomplete="off" aria-label="PDF password" />
         <div class="mrow">
@@ -686,7 +681,7 @@
       <div class="box">
         <h2 id="ocrqt">Still reading pages</h2>
         <p>
-          <strong id="ocrqn" data-no-i18n></strong> scanned pages aren’t done
+          <strong id="ocrqn"></strong> scanned pages aren’t done
           yet. Wait for them, or save now without text on those pages.
         </p>
         <div class="mrow">
@@ -698,18 +693,18 @@
 
     <div id="ask" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="askt">
       <div class="box">
-        <h2 id="askt" data-no-i18n></h2>
-        <p id="askm" data-no-i18n></p>
+        <h2 id="askt"></h2>
+        <p id="askm"></p>
         <div class="mrow">
-          <button class="btn" id="askno" data-no-i18n>Cancel</button
-          ><button class="btn primary" id="askyes" data-no-i18n>OK</button>
+          <button class="btn" id="askno">Cancel</button
+          ><button class="btn primary" id="askyes">OK</button>
         </div>
       </div>
     </div>
 
     <div id="textm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="textmt">
       <div class="box">
-        <h2 id="textmt" data-no-i18n>Add text</h2>
+        <h2 id="textmt">Add text</h2>
         <input id="textin" autocomplete="off" aria-label="Text" />
         <label class="row"
           >Size
@@ -786,8 +781,8 @@
     <div id="ilm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ilt">
       <div class="box">
         <h2 id="ilt">Interleave two scans</h2>
-        <label class="row">Front sides <select id="ilfront" data-no-i18n></select></label>
-        <label class="row">Back sides <select id="ilback" data-no-i18n></select></label>
+        <label class="row">Front sides <select id="ilfront"></select></label>
+        <label class="row">Back sides <select id="ilback"></select></label>
         <label class="row chk"><input type="checkbox" id="ilrev" checked /> Back sides are in reverse order</label>
         <div class="mrow">
           <button class="btn" id="ilno">Cancel</button
@@ -799,7 +794,7 @@
     <div id="formm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="formt">
       <div class="box wide">
         <h2 id="formt">Fill in form</h2>
-        <div id="formfields" class="formfields" data-no-i18n></div>
+        <div id="formfields" class="formfields"></div>
         <label class="row chk"><input type="checkbox" id="formlock" /> Lock answers so they can’t be changed</label>
         <div class="mrow">
           <button class="btn" id="formno">Cancel</button

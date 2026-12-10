@@ -3,7 +3,7 @@
 // sharp and selectable.
 import { state, snap, render } from "../core/state.js";
 import { $, toast, setProgress, plural } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { run } from "../core/worker.js";
 import { pagePixels } from "../view/render-page.js";
 import { refreshOverlay } from "../view/page-view.js";

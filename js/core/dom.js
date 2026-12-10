@@ -1,6 +1,6 @@
 // Small helpers for the page: finding elements, messages, progress bar,
 // dialogs and icons.
-import { t } from "./i18n.js";
+import { t } from "./text.js";
 
 export const $ = (selector) => document.querySelector(selector);
 export const $$ = (selector) => Array.from(document.querySelectorAll(selector));

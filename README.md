@@ -128,10 +128,10 @@ Pahina. **More tools > Start over** clears it. To turn it off, untick *Keep my
 work in this browser* under **Options**. On a shared computer, turn it off or
 press Start over when you're done.
 
-## Language and theme
+## Theme
 
-Choose English or Filipino at the top. **Theme** switches between Auto, Light
-and Dark. Pahina remembers both on this device.
+Press **Theme** at the top to switch between Auto (follows your device), Light
+and Dark. Pahina remembers your choice on this device.
 
 ## Shortcuts
 
@@ -187,7 +187,7 @@ pahina/
 │   ├── main.js             starts the app and connects the parts
 │   ├── libs.js             addresses and hashes of outside libraries
 │   ├── core/               shared helpers: state and undo, dialogs,
-│   │                       translations, downloads, IndexedDB, worker
+│   │                       messages, downloads, IndexedDB, worker
 │   ├── load/               opening files, crash recovery, shared files
 │   ├── view/               drawing pages, Grid, Page view, touch
 │   ├── tools/              crop, sign, redact, OCR, forms, clean-up…
@@ -202,9 +202,6 @@ pahina/
 
 Start reading at `js/main.js`. Each file begins with a comment saying what it
 does.
-
-To add a Filipino translation, add the English text and its translation to
-`js/core/i18n-fil.js`. Text with no entry shows in English.
 
 ## Run it locally
 

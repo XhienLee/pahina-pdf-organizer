@@ -3,7 +3,7 @@
 // them together as front 1, back 1, front 2, back 2…
 import { state, snap, render } from "../core/state.js";
 import { $, openModal, toast, esc } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 
 // Mixes two lists: a1, b1, a2, b2 … Leftovers go at the end.
 export function interleave(fronts, backs, backsReversed) {

@@ -3,7 +3,7 @@
 // only when the person presses Start.
 import { state, pageKey } from "../core/state.js";
 import { $, toast } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { TESSERACT, loadScript } from "../libs.js";
 import { drawPage } from "../view/render-page.js";
 import { refreshTextLayer } from "../view/page-view.js";

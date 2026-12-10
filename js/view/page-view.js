@@ -3,7 +3,7 @@
 // text, and the overlay where the page tools (crop, sign, redact) work.
 import { state, snap, render, blankPage, pageKey } from "../core/state.js";
 import { $, toast } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { drawPage } from "./render-page.js";
 import { paintOverlay } from "./overlay.js";
 import { fitSize, pageThumb, moveTo, duplicateAt, setDragId, getDragId } from "./grid.js";

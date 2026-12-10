@@ -3,7 +3,7 @@
 // hidden text can't be copied, searched or recovered.
 import { snap, render } from "../core/state.js";
 import { $, toast } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { refreshOverlay, currentPage } from "../view/page-view.js";
 import { registerTool, boxFrom, paintDraft } from "./page-tools.js";
 

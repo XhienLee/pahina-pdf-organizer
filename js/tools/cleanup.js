@@ -3,7 +3,7 @@
 // Cleaned pages are saved as pictures.
 import { state, snap, render } from "../core/state.js";
 import { $, openModal, toast, setProgress, plural } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { run } from "../core/worker.js";
 import { pagePixels, makeThumb } from "../view/render-page.js";
 import { autoCrop } from "./crop.js";

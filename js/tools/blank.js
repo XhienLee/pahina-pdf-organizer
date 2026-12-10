@@ -2,7 +2,7 @@
 // the back sides of a two-sided scan), ready to remove.
 import { state, render } from "../core/state.js";
 import { toast, setProgress } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { run } from "../core/worker.js";
 import { pagePixels } from "../view/render-page.js";
 

@@ -754,7 +754,6 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
   flex-wrap: wrap;
   align-items: center;
 }
-#langsel,
 .toolpanel select,
 .modal select,
 .tipbtns select {

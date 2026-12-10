@@ -10,7 +10,7 @@ npm test
 
 These cover loading, Grid and Page view, undo, crop, sign and fill, redaction,
 password protection, bookmarks and links, forms, compression, WebP, scan
-clean-up, blank pages, interleaving, crash recovery, Filipino, and the service
+clean-up, blank pages, interleaving, crash recovery and the service
 worker. Run them after every change.
 
 ## By hand
@@ -63,7 +63,3 @@ should be no red errors.
 ### Big jobs
 - [ ] A very large file or 600+ pages shows the "big job" warning. Cancel stops it.
 - [ ] Compressing a large photo PDF keeps the page responsive (the worker is doing it).
-
-### Filipino
-- [ ] Switch to Filipino. Read through the main screen, Options, dialogs and Help.
-      Note anything that reads oddly.
