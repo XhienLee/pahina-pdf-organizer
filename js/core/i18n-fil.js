@@ -445,4 +445,8 @@ export const FIL = {
   "Your files stay with you": "Sa iyo lang ang mga file mo",
   "No file is sent to a server. Everything happens in your browser.":
     "Walang file na ipinapadala sa server. Sa browser mo nangyayari ang lahat.",
+  "Free and open source": "Libre at open source",
+  "Pahina is free software under the GNU Affero General Public License (AGPL-3.0), with no warranty. Anyone can read, change and share the code, and changed versions put online must share theirs too. The source code is on":
+    "Ang Pahina ay libreng software sa ilalim ng GNU Affero General Public License (AGPL-3.0), nang walang warranty. Puwedeng basahin, baguhin at ibahagi ng kahit sino ang code, at ang mga binagong bersiyong inilagay online ay dapat ding magbahagi ng kanilang code. Nasa",
+  GitHub: "GitHub ang source code",
 };
