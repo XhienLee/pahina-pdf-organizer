@@ -7,13 +7,22 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>Pahina – PDF page organizer</title>
+    <meta
+      name="description"
+      content="Merge, reorder, crop, sign, redact and compress PDFs in your browser. Nothing is uploaded."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#2744d8" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="css/style.css" />
     <script>
+      // Apply the saved theme before the page draws, so it doesn't flash.
       try {
         var t = localStorage.getItem("pahina-theme");
         if (t === "light" || t === "dark")
@@ -24,15 +33,30 @@
   <body>
     <header>
       <h1>Pahina</h1>
-      <span class="hbtns"
-        ><button class="btn" id="themebtn" aria-label="Change theme">
-          Theme: Auto</button
-        ><button class="btn" id="helpbtn">Help</button></span
-      >
+      <span class="hbtns">
+        <button class="btn" id="installbtn" hidden>Install app</button>
+        <select id="langsel" aria-label="Language" data-no-i18n>
+          <option value="en">English</option>
+          <option value="fil">Filipino</option>
+        </select>
+        <button class="btn" id="themebtn" aria-label="Change theme">
+          Theme: Auto
+        </button>
+        <button class="btn" id="helpbtn">Help</button>
+      </span>
     </header>
+
     <main>
+      <!-- Start screen -->
       <section id="drop" aria-label="Add files">
         <div>
+          <div class="tip restore" id="restore" hidden>
+            <span id="restoremsg"></span>
+            <span class="tipbtns">
+              <button class="btn primary" id="restoreyes">Restore</button>
+              <button class="btn" id="restoreno">Discard</button>
+            </span>
+          </div>
           <div class="stack" aria-hidden="true">
             <i><b></b><b></b><b></b><b></b></i
             ><i><b></b><b></b><b></b><b></b></i
@@ -45,36 +69,47 @@
           </p>
           <button class="btn primary" id="pick">Choose files</button>
           <div class="tasks">
-            <small>OR</small
-            ><button class="btn" data-task="merge">Merge files</button
-            ><button class="btn" data-task="split">Split or extract</button
-            ><button class="btn" data-task="compress">Compress</button
-            ><button class="btn" data-task="reorder">Reorder pages</button
-            ><button class="btn" data-task="photos">Photos to PDF</button
-            ><button class="btn" data-task="images">PDF to images</button>
+            <small>OR</small>
+            <button class="btn" data-task="merge">Merge files</button>
+            <button class="btn" data-task="split">Split or extract</button>
+            <button class="btn" data-task="compress">Compress</button>
+            <button class="btn" data-task="reorder">Reorder pages</button>
+            <button class="btn" data-task="sign">Sign a PDF</button>
+            <button class="btn" data-task="photos">Photos to PDF</button>
+            <button class="btn" data-task="images">PDF to images</button>
           </div>
         </div>
       </section>
+
+      <!-- Working screen -->
       <section id="work" hidden>
         <div class="tip" id="tip" hidden>
           <span></span><button class="btn" id="tipx">Got it</button>
         </div>
+        <div class="tip" id="formbar" hidden>
+          <span>This PDF has a form you can fill in.</span>
+          <span class="tipbtns">
+            <button class="btn primary" id="formgo">Fill in form</button>
+            <button class="btn" id="formx">Not now</button>
+          </span>
+        </div>
         <div class="tip" id="ocrbar" hidden>
           <span id="ocrmsg"></span>
-          <span class="ocrctl"
-            ><select id="ocrlang" aria-label="OCR language">
+          <span class="tipbtns">
+            <select id="ocrlang" aria-label="OCR language">
               <option value="eng">English</option>
               <option value="fil">Filipino</option>
               <option value="auto">Auto-detect</option>
-              <option value="eng+fil">
-                English + Filipino (mixed)
-              </option></select
-            ><button class="btn primary" id="ocrgo">Start</button
-            ><button class="btn" id="ocrno">Not now</button
-            ><button class="btn" id="ocrcancel" hidden>Cancel</button></span
-          >
+              <option value="eng+fil">English + Filipino (mixed)</option>
+            </select>
+            <button class="btn primary" id="ocrgo">Start</button>
+            <button class="btn" id="ocrno">Not now</button>
+            <button class="btn" id="ocrcancel" hidden>Cancel</button>
+          </span>
         </div>
         <div class="progress" id="prog" hidden><div></div></div>
+
+        <!-- Toolbar -->
         <div class="bar">
           <div class="count" id="count"></div>
           <div class="seg" role="group" aria-label="View">
@@ -100,16 +135,31 @@
           <button class="btn" id="add">Add files</button>
           <button class="btn" id="undo" hidden>Undo</button>
           <button class="btn" id="redo" hidden>Redo</button>
-          <button class="btn" id="rev">Reverse order</button>
           <button class="btn" id="selall">Select all</button>
+          <details class="menu" id="more">
+            <summary class="btn">More tools</summary>
+            <div class="menupanel" role="menu">
+              <button role="menuitem" id="rev">Reverse order</button>
+              <button role="menuitem" id="interleave">
+                Interleave two scans…
+              </button>
+              <button role="menuitem" id="findblank">Find blank pages</button>
+              <button role="menuitem" id="cleanup">Clean up scans…</button>
+              <button role="menuitem" id="fillform">Fill in form…</button>
+              <hr />
+              <button role="menuitem" id="startover">Start over</button>
+            </div>
+          </details>
         </div>
         <div class="selbar" id="selbar" hidden>
-          <strong id="selct"></strong
-          ><button class="btn" id="rotsel" disabled>Rotate selected</button
-          ><button class="btn" id="delsel" disabled>Remove selected</button
-          ><button class="btn" id="addafter">Add files after these</button>
+          <strong id="selct"></strong>
+          <button class="btn" id="rotsel" disabled>Rotate selected</button>
+          <button class="btn" id="delsel" disabled>Remove selected</button>
+          <button class="btn" id="addafter">Add files after these</button>
         </div>
+
         <div id="grid" role="list" hidden></div>
+
         <div id="focus">
           <div id="strip" role="list" aria-label="Pages"></div>
           <div>
@@ -117,15 +167,72 @@
               <button class="btn" id="zout" aria-label="Zoom out">−</button
               ><span id="zpct">100%</span
               ><button class="btn" id="zin" aria-label="Zoom in">+</button
-              ><button class="btn" id="zfit">Fit</button
-              ><span id="zhint" class="note"></span
-              ><span id="ld" hidden>Sharpening…</span>
+              ><button class="btn" id="zfit">Fit</button>
+              <span class="ptools" role="toolbar" aria-label="Page tools">
+                <button class="btn" data-tool="crop" aria-pressed="false">
+                  Crop
+                </button>
+                <button class="btn" data-tool="sign" aria-pressed="false">
+                  Sign and fill
+                </button>
+                <button class="btn" data-tool="redact" aria-pressed="false">
+                  Redact
+                </button>
+              </span>
             </div>
+            <p class="zhint"><span id="zhint" class="note"></span
+              ><span id="ld" hidden>Sharpening…</span></p>
+
+            <!-- Options for the page tool in use -->
+            <div class="toolpanel" id="tp-crop" hidden>
+              <span>Drag a box around the part of the page to keep.</span>
+              <label
+                >Apply to
+                <select id="cropscope">
+                  <option value="this">This page</option>
+                  <option value="sel">Selected pages</option>
+                  <option value="all">All pages</option>
+                </select></label
+              >
+              <button class="btn" id="cropauto">Trim edges automatically</button>
+              <button class="btn" id="cropclear">Remove crop</button>
+              <button class="btn primary" data-tool-done>Done</button>
+            </div>
+            <div class="toolpanel" id="tp-sign" hidden>
+              <span>Choose what to add, then click on the page.</span>
+              <div class="seg" id="signkind" role="group" aria-label="What to add">
+                <button data-kind="text">Text</button
+                ><button data-kind="date">Date</button
+                ><button data-kind="check">✔ Check</button
+                ><button data-kind="sig">Signature</button>
+              </div>
+              <button class="btn" id="signew">New signature…</button>
+              <button class="btn" id="markdel" hidden>Remove item</button>
+              <button class="btn primary" data-tool-done>Done</button>
+              <span class="note"
+                >Drag an item to move it. Drag its corner to resize. Double-click
+                text to change it.</span
+              >
+            </div>
+            <div class="toolpanel" id="tp-redact" hidden>
+              <span
+                >Drag over anything to black it out. Click a box to remove
+                it.</span
+              >
+              <button class="btn" id="redclear">Clear boxes on this page</button>
+              <button class="btn primary" data-tool-done>Done</button>
+              <span class="note"
+                >When saved, redacted pages become pictures, so the hidden text
+                is gone for good.</span
+              >
+            </div>
+
             <div id="stage">
               <div id="hold">
                 <div id="pbox">
                   <img id="big" alt="Selected page" draggable="false" />
                   <div id="tl" class="tl"></div>
+                  <div id="ov" class="ov"></div>
                 </div>
               </div>
             </div>
@@ -144,31 +251,29 @@
           </div>
         </div>
       </section>
-      <input
-        type="file"
-        id="file"
-        accept="application/pdf,image/jpeg,image/png"
-        multiple
-        hidden
-      />
+      <input type="file" id="file" multiple hidden />
+
+      <!-- Help -->
       <section id="helpview" hidden aria-label="Help">
         <h2>How Pahina works</h2>
+
         <h2 class="grp">Get started</h2>
         <article>
           <h3>Add files</h3>
           <p>
-            Drop PDFs, JPGs or PNGs anywhere on the page, or press Choose files.
-            Add more any time with Add files. To insert in the middle, select a
-            page and press Add files after these. The job buttons on the first
-            screen only set a starting point; every tool is still there
-            afterward.
+            Drop PDFs or photos (JPG, PNG, WebP, HEIC and more) anywhere on the
+            page, or press Choose files. Add more any time with Add files. To
+            insert in the middle, select a page and press Add files after
+            these. The job buttons on the first screen only set a starting
+            point; every tool is still there afterward.
           </p>
         </article>
         <article>
           <h3>Page view and Grid</h3>
           <p>
-            Page view is the default: one page large with a strip beside it. Use
-            Previous, Next or the arrow keys. Grid shows every page at once.
+            Page view is the default: one page large with a strip beside it.
+            Use Previous, Next or the arrow keys. Grid shows every page at
+            once. Double-click a page in Grid to open it in Page view.
           </p>
         </article>
         <article>
@@ -181,6 +286,7 @@
             pages once OCR has read them.
           </p>
         </article>
+
         <h2 class="grp">Arrange your pages</h2>
         <article>
           <h3>Reorder</h3>
@@ -188,7 +294,7 @@
             With a mouse, drag a page to a new spot. On a touch screen, press
             and hold a page for half a second until it lifts, then drag it. You
             can also use the arrow buttons, or Move earlier and Move later in
-            Page view. Reverse order flips all pages.
+            Page view. More tools, Reverse order flips all pages.
           </p>
         </article>
         <article>
@@ -205,8 +311,8 @@
             Each Rotate press turns a page 90°. Remove takes a page out of this
             job only; your original file is never touched. The copy icon
             duplicates a page and the page-plus icon adds a blank page after it.
-            Undo and Redo (Ctrl+Z and Ctrl+Y, or Cmd on a Mac) cover these, but
-            not adding files.
+            Undo and Redo (Ctrl+Z and Ctrl+Y, or Cmd on a Mac) cover these and
+            every page tool, but not adding files.
           </p>
         </article>
         <article>
@@ -217,15 +323,91 @@
             text and OCR text.
           </p>
         </article>
+
+        <h2 class="grp">Edit pages</h2>
+        <article>
+          <h3>Crop</h3>
+          <p>
+            In Page view, press Crop and drag a box around the part to keep.
+            Choose whether it applies to this page, the selected pages or all
+            pages. Trim edges automatically removes empty margins and dark
+            scanner edges. Text stays sharp and selectable.
+          </p>
+        </article>
+        <article>
+          <h3>Sign and fill</h3>
+          <p>
+            Press Sign and fill, choose Text, Date, Check or Signature, then
+            click on the page. Make a signature by drawing it, typing your name
+            or uploading a picture. Drag items to move them, drag the corner to
+            resize, double-click text to change it, and press Delete to remove
+            the chosen item.
+          </p>
+        </article>
+        <article>
+          <h3>Redact</h3>
+          <p>
+            Press Redact and drag over anything private. When you save, those
+            pages are turned into pictures with the black boxes burned in, so
+            the hidden text can't be copied, searched or recovered. Check the
+            result before you share it.
+          </p>
+        </article>
+        <article>
+          <h3>Fill in forms</h3>
+          <p>
+            When a PDF has form fields, a bar offers to fill them in (or use
+            More tools, Fill in form). Type your answers and save. Tick Lock
+            answers to make them part of the page so nobody can change them.
+          </p>
+        </article>
+
+        <h2 class="grp">Scans</h2>
+        <article>
+          <h3>Make scans searchable (OCR)</h3>
+          <p>
+            When some pages are scans or photos, a bar offers to read them. Pick
+            a language (English, Filipino, Auto-detect, or both together for
+            mixed pages) and press Start. Nothing downloads until you press
+            Start, and the first run loads the OCR engine and language data.
+            Saved PDFs keep the page image with invisible text over it, so the
+            text can be selected and searched. OCR may contain mistakes.
+          </p>
+        </article>
+        <article>
+          <h3>Clean up scans</h3>
+          <p>
+            More tools, Clean up scans straightens tilted pages, turns them grey
+            or black and white (smaller and easier to read), and trims dark or
+            empty edges. Cleaned pages are saved as pictures.
+          </p>
+        </article>
+        <article>
+          <h3>Find blank pages</h3>
+          <p>
+            More tools, Find blank pages selects the empty pages, like the
+            backs of a two-sided scan. Press Remove selected to delete them.
+          </p>
+        </article>
+        <article>
+          <h3>Interleave two scans</h3>
+          <p>
+            Scanned the fronts, then the backs? Add both, then More tools,
+            Interleave two scans puts them in order: front 1, back 1, front 2…
+            Backs are usually scanned in reverse order; untick that box if
+            yours aren't.
+          </p>
+        </article>
+
         <h2 class="grp">Save</h2>
         <article>
           <h3>Save and Save as</h3>
           <p>
-            Save writes every page, or only the selected ones. Set the file name
-            under Options. Save as gives you one PDF, one PDF per page, a new
-            PDF every N pages, PNG or JPG images (Standard is about 150 dpi,
-            High about 300), or a Text (.txt) file. Several files download as
-            one ZIP.
+            Save writes every page, or only the selected ones. Set the file
+            name under Options. Save as gives you one PDF, one PDF per page, a
+            new PDF every N pages, PNG, JPG or WebP images (Standard is about
+            150 dpi, High about 300), or a Text (.txt) file. Several files
+            download as one ZIP.
           </p>
         </article>
         <article>
@@ -234,26 +416,33 @@
             Under Options, Compress makes the photos inside a PDF smaller while
             text, links and signatures stay. Choose Under a size and type a
             limit in KB, and Pahina lowers photo quality step by step and tells
-            you if it can’t reach it. Mostly-text files may not shrink.
+            you if it can't reach it. Mostly-text files may not shrink.
           </p>
         </article>
         <article>
-          <h3>Photos to PDF</h3>
+          <h3>Bookmarks and links</h3>
           <p>
-            JPG and PNG photos become pages. Under Options, Page size for photos
-            keeps each photo’s own shape or fits it to A4, Letter or Long bond
-            (8.5×13).
+            Merged PDFs keep each file's bookmarks and get one bookmark per
+            file, so readers can jump between them. Links to other pages keep
+            working. Change this under Options, Bookmarks.
+          </p>
+        </article>
+        <article>
+          <h3>Password protection</h3>
+          <p>
+            Under Options, Protect with a password, type a password twice. The
+            saved PDF is locked with AES-256 encryption and asks for it when
+            opened. Pahina can't recover a forgotten password.
           </p>
         </article>
         <article>
           <h3>Password-protected PDFs</h3>
           <p>
-            If a PDF asks for a password, enter it. The saved copy has no
-            password, but its pages are saved as images, so the text can’t be
-            selected or searched.
+            If a PDF asks for a password, enter it. Its pages are saved as
+            images, so the text can't be selected or searched. Add a new
+            password under Options if you want the saved copy locked too.
           </p>
         </article>
-        <h2 class="grp">Extras</h2>
         <article>
           <h3>Page numbers, watermark and file info</h3>
           <p>
@@ -271,27 +460,41 @@
           </p>
         </article>
         <article>
-          <h3>Scanned pages and OCR</h3>
+          <h3>Photos to PDF</h3>
           <p>
-            When some pages are scans or photos, a bar offers to read them. Pick
-            a language (English, Filipino, Auto-detect, or both together for
-            mixed pages) and press Start. Auto-detect reads the first page with
-            both languages, then keeps the one it finds. Nothing downloads until
-            you press Start, and the first run loads the OCR engine and language
-            data. You can keep working while it runs, and Cancel stops it. Saved
-            PDFs keep the page image with invisible text over it, so the text
-            can be selected and searched. OCR may contain mistakes.
+            Photos become pages. Under Options, Page size for photos keeps each
+            photo's own shape or fits it to A4, Letter or Long bond (8.5×13).
           </p>
         </article>
-        <h2 class="grp">Look</h2>
+
+        <h2 class="grp">App and privacy</h2>
         <article>
-          <h3>Theme</h3>
+          <h3>Install and use offline</h3>
+          <p>
+            In Chrome or Edge, press Install app at the top (on a phone, use
+            Add to Home screen). After the first visit Pahina works without
+            internet, except OCR the first time. Installed on Android, Pahina
+            appears when you share a PDF from another app; on a computer it
+            appears under Open with.
+          </p>
+        </article>
+        <article>
+          <h3>If the tab closes</h3>
+          <p>
+            Pahina keeps a copy of your current job in this browser, so a
+            refresh or a crash doesn't lose your work. It's offered back the
+            next time you open Pahina. More tools, Start over clears it, and
+            you can turn it off under Options.
+          </p>
+        </article>
+        <article>
+          <h3>Theme and language</h3>
           <p>
             Press Theme at the top to switch between Auto (follows your device),
-            Light and Dark. Pahina remembers your choice on this device.
+            Light and Dark. Choose English or Filipino from the language menu.
+            Pahina remembers both on this device.
           </p>
         </article>
-        <h2 class="grp">Privacy</h2>
         <article>
           <h3>Your files stay with you</h3>
           <p>
@@ -303,6 +506,8 @@
         No file is sent to a server. Everything happens in your browser.
       </p>
     </main>
+
+    <!-- Save bar -->
     <div class="dock" id="dock" hidden>
       <details class="opts">
         <summary class="btn">Options</summary>
@@ -323,9 +528,13 @@
               <option value="chunks">Split every N pages</option>
               <option value="png">Images (PNG)</option>
               <option value="jpg">Images (JPG)</option>
+              <option value="webp">Images (WebP)</option>
               <option value="txt">Text (.txt)</option>
             </select></label
           >
+          <label class="chunk" hidden
+            >Pages per file <input id="chunk" type="number" min="1" value="2"
+          /></label>
           <label
             class="iq"
             hidden
@@ -339,7 +548,7 @@
           <label
             class="size"
             hidden
-            title="PDF pages keep their own size. This only applies to JPG and PNG photos you added."
+            title="PDF pages keep their own size. This only applies to photos you added."
             >Page size for photos
             <select id="size">
               <option value="asis">Match photo (as is)</option>
@@ -358,13 +567,18 @@
               <option value="target">Under a size…</option>
             </select></label
           >
-          <label class="chunk" hidden
-            >Pages per file <input id="chunk" type="number" min="1" value="2"
-          /></label>
           <label class="tkb" hidden
             >Target size (KB)
             <input id="tkb" type="number" min="10" value="200"
           /></label>
+          <label class="bm"
+            >Bookmarks
+            <select id="bmarks">
+              <option value="keep">Keep, plus one per file</option>
+              <option value="files">One per file only</option>
+              <option value="off">None</option>
+            </select></label
+          >
           <details class="adds">
             <summary>Add to pages</summary>
             <label class="chk fld"
@@ -420,45 +634,51 @@
               instead</label
             >
           </details>
+          <details class="adds protect">
+            <summary>Protect with a password</summary>
+            <label class="chk fld"
+              >Password
+              <input id="pwset" type="password" autocomplete="new-password"
+            /></label>
+            <label class="chk fld"
+              >Type it again
+              <input id="pwset2" type="password" autocomplete="new-password"
+            /></label>
+            <p class="note">
+              Leave empty for no password. Pahina can’t recover a forgotten
+              password.
+            </p>
+          </details>
+          <label class="chk keep"
+            ><input id="keepjob" type="checkbox" checked /> Keep my work in
+            this browser if the tab closes</label
+          >
         </div>
       </details>
       <button class="btn primary" id="save">Save PDF</button>
     </div>
-    <div
-      id="pw"
-      class="modal"
-      hidden
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pwt"
-    >
+
+    <!-- Dialogs -->
+    <div id="pw" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pwt">
       <div class="box">
         <h2 id="pwt">Password needed</h2>
-        <p><strong id="pwname"></strong> is password-protected.</p>
-        <p class="pwerr" id="pwerr" hidden>
-          That password didn’t work. Try again.
-        </p>
-        <input
-          id="pwin"
-          type="password"
-          autocomplete="off"
-          aria-label="PDF password"
-        />
+        <p><strong id="pwname" data-no-i18n></strong> is password-protected.</p>
+        <p class="pwerr" id="pwerr" hidden>That password didn’t work. Try again.</p>
+        <input id="pwin" type="password" autocomplete="off" aria-label="PDF password" />
         <div class="mrow">
           <button class="btn" id="pwno">Skip file</button
           ><button class="btn primary" id="pwok">Unlock</button>
         </div>
-        <p class="note">
-          The saved copy has no password, and its pages are saved as images.
-        </p>
+        <p class="note">Pages from a password-protected PDF are saved as images.</p>
       </div>
     </div>
-    <div id="ocrq" class="modal" hidden role="dialog" aria-modal="true">
+
+    <div id="ocrq" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ocrqt">
       <div class="box">
-        <h2>Still reading pages</h2>
+        <h2 id="ocrqt">Still reading pages</h2>
         <p>
-          <strong id="ocrqn"></strong> scanned pages aren’t done yet. Wait for
-          them, or save now without text on those pages.
+          <strong id="ocrqn" data-no-i18n></strong> scanned pages aren’t done
+          yet. Wait for them, or save now without text on those pages.
         </p>
         <div class="mrow">
           <button class="btn" id="ocrnow">Save now</button
@@ -466,10 +686,123 @@
         </div>
       </div>
     </div>
+
+    <div id="ask" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="askt">
+      <div class="box">
+        <h2 id="askt" data-no-i18n></h2>
+        <p id="askm" data-no-i18n></p>
+        <div class="mrow">
+          <button class="btn" id="askno" data-no-i18n>Cancel</button
+          ><button class="btn primary" id="askyes" data-no-i18n>OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="textm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="textmt">
+      <div class="box">
+        <h2 id="textmt" data-no-i18n>Add text</h2>
+        <input id="textin" autocomplete="off" aria-label="Text" />
+        <label class="row"
+          >Size
+          <select id="textsize">
+            <option value="s">Small</option>
+            <option value="m">Medium</option>
+            <option value="l">Large</option>
+          </select></label
+        >
+        <div class="mrow">
+          <button class="btn" id="textno">Cancel</button
+          ><button class="btn primary" id="textok">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sigm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="sigt">
+      <div class="box wide">
+        <h2 id="sigt">Your signature</h2>
+        <div class="seg" id="sigtabs" role="group" aria-label="How to make it">
+          <button data-tab="draw">Draw</button
+          ><button data-tab="type">Type</button
+          ><button data-tab="upload">Upload</button>
+        </div>
+        <div class="sigpane" data-pane="draw">
+          <canvas id="sigpad" width="900" height="300" aria-label="Draw your signature here"></canvas>
+          <button class="link" id="sigclear">Clear</button>
+        </div>
+        <div class="sigpane" data-pane="type" hidden>
+          <input id="signame" placeholder="Type your name" autocomplete="name" />
+        </div>
+        <div class="sigpane" data-pane="upload" hidden>
+          <input id="sigfile" type="file" accept="image/*" aria-label="Picture of your signature" />
+          <p class="note">A clear photo of your signature on white paper works best.</p>
+        </div>
+        <p class="note">Your signature stays in this browser tab only.</p>
+        <div class="mrow">
+          <button class="btn" id="signo">Cancel</button
+          ><button class="btn primary" id="sigok">Use signature</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cleanm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="cleant">
+      <div class="box">
+        <h2 id="cleant">Clean up scans</h2>
+        <label class="row"
+          >Pages
+          <select id="cuscope">
+            <option value="scans">Scanned pages</option>
+            <option value="sel">Selected pages</option>
+            <option value="all">All pages</option>
+          </select></label
+        >
+        <label class="row chk"><input type="checkbox" id="custraight" checked /> Straighten tilted pages</label>
+        <label class="row"
+          >Colour
+          <select id="cucolor">
+            <option value="keep">Keep colour</option>
+            <option value="gray">Grey</option>
+            <option value="bw">Black and white</option>
+          </select></label
+        >
+        <label class="row chk"><input type="checkbox" id="cutrim" /> Trim dark or empty edges</label>
+        <p class="note">Cleaned pages are saved as pictures.</p>
+        <div class="mrow">
+          <button class="btn" id="cureset">Undo clean-up</button>
+          <button class="btn" id="cuno">Cancel</button
+          ><button class="btn primary" id="cugo">Clean up</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ilm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ilt">
+      <div class="box">
+        <h2 id="ilt">Interleave two scans</h2>
+        <label class="row">Front sides <select id="ilfront" data-no-i18n></select></label>
+        <label class="row">Back sides <select id="ilback" data-no-i18n></select></label>
+        <label class="row chk"><input type="checkbox" id="ilrev" checked /> Back sides are in reverse order</label>
+        <div class="mrow">
+          <button class="btn" id="ilno">Cancel</button
+          ><button class="btn primary" id="ilgo">Interleave</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="formm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="formt">
+      <div class="box wide">
+        <h2 id="formt">Fill in form</h2>
+        <div id="formfields" class="formfields" data-no-i18n></div>
+        <label class="row chk"><input type="checkbox" id="formlock" /> Lock answers so they can’t be changed</label>
+        <div class="mrow">
+          <button class="btn" id="formno">Cancel</button
+          ><button class="btn primary" id="formok">Save answers</button>
+        </div>
+      </div>
+    </div>
+
     <div id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
-    <script src="app.js"></script>
+    <script type="module" src="js/main.js"></script>
   </body>
 </html>
