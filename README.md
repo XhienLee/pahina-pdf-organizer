@@ -277,9 +277,23 @@ Then:
 OCR still loads Tesseract.js and its language data from a public server the
 first time you press Start, until you host those files yourself.
 
+## License
+
+Copyright (C) 2026 XhienLee
+
+Pahina is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. It is distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE)
+for the full text.
+
+In short: you can use, change and host Pahina, even commercially. If you put a
+changed version online, you must offer its source code to its users under the
+same license, for example with a link like the one on the Help page.
+
 ## Credits
 
-Built with [pdf-lib](https://pdf-lib.js.org/), [pdf.js](https://mozilla.github.io/pdf.js/),
-[Tesseract.js](https://tesseract.projectnaptha.com/) (OCR) and
-[heic2any](https://github.com/alexcorvi/heic2any) (HEIC photos).
-Check each library's license before you redistribute them.
+Built with [pdf-lib](https://pdf-lib.js.org/) (MIT), [pdf.js](https://mozilla.github.io/pdf.js/)
+(Apache-2.0), [Tesseract.js](https://tesseract.projectnaptha.com/) (Apache-2.0, for OCR) and
+[heic2any](https://github.com/alexcorvi/heic2any) (MIT, for HEIC photos). Fonts are
+Bricolage Grotesque and Instrument Sans (SIL Open Font License), served by Google Fonts.

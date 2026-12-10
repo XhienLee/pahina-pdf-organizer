@@ -2,6 +2,7 @@
   "name": "pahina",
   "version": "2.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "A free PDF page organizer that runs in your browser.",
   "scripts": {
     "start": "node scripts/serve.mjs",
