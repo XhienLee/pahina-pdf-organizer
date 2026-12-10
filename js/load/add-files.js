@@ -1,7 +1,7 @@
 // Opening the files a person adds: PDFs and photos.
 import { state, newId, render, hooks } from "../core/state.js";
 import { $, toast, setProgress, openModal } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { HEIC2ANY, loadScript } from "../libs.js";
 import { makeThumb } from "../view/render-page.js";
 import { canvasBlob } from "../core/files.js";

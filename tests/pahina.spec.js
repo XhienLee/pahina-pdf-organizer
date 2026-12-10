@@ -458,16 +458,6 @@ test.describe("app", () => {
     await expect(page.locator("#restore")).toBeHidden();
   });
 
-  test("switches to Filipino and remembers it", async ({ page }) => {
-    await open(page);
-    await page.selectOption("#langsel", "fil");
-    await expect(page.locator("#pick")).toHaveText("Pumili ng file");
-    await page.reload();
-    await expect(page.locator("#pick")).toHaveText("Pumili ng file");
-    await add(page, [pdf("a.pdf", await textPdf(2))], 2).catch(() => {});
-    await expect(page.locator("#count")).toHaveText("2 pahina");
-  });
-
   test("every app file is listed for offline use", async () => {
     const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
     const listed = new Set([...sw.matchAll(/"(js\/[^"]+)"/g)].map((m) => m[1]));

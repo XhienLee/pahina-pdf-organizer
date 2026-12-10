@@ -9,7 +9,7 @@
 //   save/   building and saving the result
 import { state, hooks, render, undo, redo, canUndo, canRedo, snap, clearHistory, resetBlankSource } from "./core/state.js";
 import { $, $$, toast, plural, ask } from "./core/dom.js";
-import { t, setLang, initialLang, getLang } from "./core/i18n.js";
+import { t } from "./core/text.js";
 import { PDFJS_WORKER } from "./libs.js";
 import { addFiles, ACCEPT_ALL, resetFileInfo } from "./load/add-files.js";
 import { checkForSavedJob, forget } from "./load/recover.js";
@@ -232,14 +232,6 @@ function setup() {
   hooks.render = renderAll;
   hooks.showWork = showWork;
   hooks.afterAdd = afterAdd;
-
-  setLang(initialLang(), false);
-  $("#langsel").value = getLang();
-  $("#langsel").onchange = () => {
-    setLang($("#langsel").value, true);
-    setTheme($("#themebtn").dataset.theme || "auto", false);
-    render();
-  };
 
   let theme = "auto";
   try {

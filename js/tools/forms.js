@@ -4,7 +4,7 @@
 // content so nobody can change it.
 import { state } from "../core/state.js";
 import { $, openModal, toast, esc } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 
 export const formSources = () =>
   state.sources.filter((s, i) => s.hasForm && !s.enc && state.pages.some((p) => p.src === i));

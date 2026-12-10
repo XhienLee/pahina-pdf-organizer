@@ -4,7 +4,7 @@
 // presses Start over, removes every page, or turns the option off.
 import { state, render, setLastId, hooks, clearHistory } from "../core/state.js";
 import { $, toast } from "../core/dom.js";
-import { t, locale } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { dbGet, dbSet, dbClear } from "../core/db.js";
 import { openPdf } from "./add-files.js";
 
@@ -125,7 +125,7 @@ export async function checkForSavedJob() {
     return;
   }
   if (!job || !job.pages || !job.pages.length || state.pages.length) return;
-  const when = new Date(job.when).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+  const when = new Date(job.when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   $("#restoremsg").textContent = t("You have unsaved work from {when}: {n} pages.", { when, n: job.pages.length });
   $("#restore").hidden = false;
   $("#restoreyes").onclick = () => restore(job);

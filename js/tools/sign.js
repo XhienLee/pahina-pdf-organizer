@@ -3,7 +3,7 @@
 // edited (double-click text) and removed (Delete key or the Remove button).
 import { snap, render } from "../core/state.js";
 import { $, $$, openModal, toast } from "../core/dom.js";
-import { t, locale } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { currentPage, refreshOverlay, setActiveMark, activeMark } from "../view/page-view.js";
 import { clamp01 } from "../view/overlay.js";
 import { registerTool } from "./page-tools.js";
@@ -59,7 +59,7 @@ async function addMark(pt) {
     const size = SIZES.m;
     mark = {
       kind: "date",
-      text: new Date().toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" }),
+      text: new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }),
       size,
       x: pt.x,
       y: pt.y - size / 2,

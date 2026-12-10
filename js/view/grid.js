@@ -1,7 +1,7 @@
 // Grid view: every page as a card. Click to select, drag to reorder.
 import { state, snap, render, blankPage, copyPage, newId } from "../core/state.js";
 import { $, toast, esc, ICON } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t } from "../core/text.js";
 import { paintOverlay, cropClip } from "./overlay.js";
 import { touchType } from "./touch.js";
 
