@@ -4,7 +4,7 @@
 // When you change any file of the app, raise VERSION so visitors get the
 // new copy. When you add a file under js/, add it to APP_FILES too.
 
-const VERSION = "pahina-v2.0.0";
+const VERSION = "pahina-v2.1.0";
 const SHARE_CACHE = "pahina-shared-files";
 
 const APP_FILES = [
@@ -15,6 +15,7 @@ const APP_FILES = [
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "icons/apple-touch-icon.png",
   "js/main.js",
   "js/libs.js",
   "js/core/state.js",

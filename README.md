@@ -1,4 +1,9 @@
-# Pahina
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="Pahina" height="72">
+  </picture>
+</h1>
 
 A free PDF page organizer that runs in your browser. Merge files, reorder,
 rotate and remove pages, crop, sign, redact, fill in forms, clean up scans,
@@ -140,7 +145,7 @@ and Dark. Pahina remembers your choice on this device.
 | Ctrl+Z (Cmd+Z) | Undo |
 | Ctrl+Y or Ctrl+Shift+Z (Cmd on Mac) | Redo |
 | Left / Right arrow | Previous / next page (Page view) |
-| + / - / 0 | Zoom in / out / fit (Page view) |
+| + / - / 0 | Zoom in / out / back to full width (Page view) |
 | Delete | Remove the chosen signature or text item |
 
 Undo covers up to 50 steps. Adding files can't be undone: remove their pages instead.
@@ -182,7 +187,7 @@ pahina/
 ├── sw.js                   service worker: offline use and shared files
 ├── css/style.css
 ├── icons/                  app icons
-├── docs/                   the screenshot in this README
+├── docs/                   the README's screenshot and logos
 ├── js/
 │   ├── main.js             starts the app and connects the parts
 │   ├── libs.js             addresses and hashes of outside libraries
