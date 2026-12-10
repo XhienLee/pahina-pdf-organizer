@@ -9,7 +9,7 @@ Install it as an app if you like, and it works offline.
 
 **Live site:** <https://pahina-pdf.ninthlifelabs.workers.dev>
 
-[![Pahina's start page: drop PDFs or photos, or pick a job such as Merge files, Compress or Reorder pages](docs/screenshot.png)](https://pahina-pdf.ninthlifelabs.workers.dev)
+[![Pahina's start page: drop PDFs or photos, or pick a job such as Merge files, Compress or Sign a PDF](docs/screenshot.png)](https://pahina-pdf.ninthlifelabs.workers.dev)
 
 This README has two parts:
 
