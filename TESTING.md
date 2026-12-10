@@ -1,58 +1,69 @@
 # Pahina test checklist
 
-Run through this after each batch of changes. Use a PDF with photos, a plain
-text PDF, a password-protected PDF, and `pahina-ocr-test-scanned.pdf`.
-Open the browser console (F12) while testing. There should be no red errors.
+## Automatic tests
 
-## Load
-- [ ] Site opens. Page view is the default. Theme button cycles Auto, Light, Dark.
-- [ ] Scripts load with no integrity errors (after running `node add-sri.mjs`).
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
 
-## Merge and arrange
-- [ ] Add two PDFs. The page count is the sum of both.
-- [ ] Drag a page (mouse) in Grid. The order changes. Undo (Ctrl+Z) puts it back.
-- [ ] Rotate one page. Save. The saved file shows it turned.
-- [ ] Duplicate a page and add a blank page. Both appear in the saved file.
-- [ ] Type `odd` in the Select box. Only odd pages are selected.
-- [ ] Select a page, press Add files after these. New pages land after it.
+These cover loading, Grid and Page view, undo, crop, sign and fill, redaction,
+password protection, bookmarks and links, forms, compression, WebP, scan
+clean-up, blank pages, interleaving, crash recovery, Filipino, and the service
+worker. Run them after every change.
 
-## Save formats
-- [ ] Save as One PDF. Opens fine.
-- [ ] Save as One PDF per page. One ZIP, one file per page, all open.
-- [ ] Split every 2 pages. ZIP has the right number of files.
-- [ ] Images (PNG). One page gives one image, several give a ZIP.
-- [ ] Text (.txt). Pages with real text come out readable.
+## By hand
 
-## Compress
-- [ ] PDF with photos, Balanced. The saved file is smaller and still looks right.
-- [ ] Under a size (e.g. 200 KB). It reaches the size or says it could not.
-- [ ] Text-only PDF. Message says no compressible photos were found.
+Some things need a real device, a real network or your eyes. Check these
+before a release. Use a PDF with photos, a plain text PDF, a password-protected
+PDF, a PDF with a form, a two-sided scan, an iPhone HEIC photo and
+`pahina-ocr-test-scanned.pdf`. Keep the browser console (F12) open. There
+should be no red errors.
 
-## Extras
-- [ ] Page numbers and watermark show on a normal and a rotated page.
-- [ ] Edit Title and Author. Check them in the saved file's properties.
-- [ ] Resize to A4, and 2 pages per sheet. Output looks right, including a rotated page.
+### Load
+- [ ] Site opens over https. Page view is the default. Theme cycles Auto, Light, Dark.
+- [ ] No integrity errors in the console (after `npm run sri`).
+- [ ] A HEIC photo opens in Chrome (converted) and in Safari.
 
-## OCR and text
-- [ ] Add the scanned test PDF. Bar says 3 pages look scanned.
+### Install and offline
+- [ ] Install app appears in Chrome or Edge, and installs.
+- [ ] Turn off the network and reload. Pahina still opens and saves a PDF.
+- [ ] Android: share a PDF from Gmail or Files. Pahina opens with the file loaded.
+- [ ] Windows or ChromeOS: right-click a PDF, Open with, Pahina. It opens loaded.
+
+### Page tools
+- [ ] Crop a page. The saved PDF shows only that part, and its text is selectable.
+- [ ] Sign a page with a drawn, typed and uploaded signature. They land where placed,
+      including on a rotated page and a page the file itself rotates.
+- [ ] Redact a line. In the saved PDF, the text under the box can't be selected,
+      searched or copied (try Ctrl+A, copy, paste).
+
+### Forms and passwords
+- [ ] Fill in a form and save. Answers show in Chrome, Acrobat Reader and a phone viewer.
+- [ ] Lock answers. The fields are no longer editable.
+- [ ] Save with a password. Chrome, Acrobat Reader and macOS Preview all ask for it,
+      and open the file with it.
+
+### Scans and OCR
+- [ ] Clean up a tilted phone scan. It comes out straight; black and white looks clean.
 - [ ] Run OCR (mixed). Find `workshop` selects page 1. Find `umaga` selects pages 2 and 3.
-- [ ] Save the PDF. Ctrl+F works in Chrome, and words can be selected.
-- [ ] Auto-detect picks one language on a clear English or Filipino page.
+- [ ] Save the OCR'd PDF. Ctrl+F works in Chrome, and words can be selected.
 - [ ] Press Save while OCR is running. The Wait / Save now prompt appears.
 
-## Page view
-- [ ] Zoom with + and -, Ctrl+wheel, and Fit. Page stays sharp at 300%.
-- [ ] Drag over text on a real-text page and copy. Pasted text is correct.
-- [ ] Ctrl+A with the mouse over the page selects only that page's text.
-- [ ] Same on an OCR'd scan, and on a rotated page.
+### Merge
+- [ ] Merge two PDFs with bookmarks. Both sets show under one bookmark per file,
+      and the table-of-contents links still jump to the right page.
 
-## Password PDF
-- [ ] Wrong password shows an error. Right password opens it. Saved copy has no password.
-
-## Touch (on a phone)
+### Touch (on a phone)
 - [ ] Long press a page, drag, release. Order changes. Normal swipe still scrolls.
-- [ ] Same in the Page view strip.
+- [ ] Place, drag and resize a signature with a finger.
 - [ ] Menu does not pop up on long press.
 
-## Big jobs
+### Big jobs
 - [ ] A very large file or 600+ pages shows the "big job" warning. Cancel stops it.
+- [ ] Compressing a large photo PDF keeps the page responsive (the worker is doing it).
+
+### Filipino
+- [ ] Switch to Filipino. Read through the main screen, Options, dialogs and Help.
+      Note anything that reads oddly.

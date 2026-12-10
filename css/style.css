@@ -242,7 +242,8 @@ button {
   overflow: hidden;
   border: 2px solid transparent;
 }
-.sheet img {
+/* A page picture with its overlay (crop, marks, boxes), in cards and the strip */
+.pg {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -252,6 +253,17 @@ button {
   border-radius: 2px;
   user-select: none;
   -webkit-user-drag: none;
+}
+.pg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pg .ov {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 .card.sel .sheet {
   border-color: var(--blue);
@@ -601,13 +613,8 @@ button {
   background: var(--bg);
   padding: 0;
 }
-.st img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: var(--paper);
+.st .pg {
   box-shadow: 0 3px 10px rgb(var(--shadow) / 0.2);
-  border-radius: 2px;
 }
 .st.cur {
   border-color: var(--blue);
@@ -739,3 +746,294 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
 .st.target{outline:3px solid var(--blue);outline-offset:2px}
 #helpview h2.grp{font-size:1.15rem;margin:14px 0 0;color:var(--mute)}
 .hbtns{display:flex;gap:8px}
+/* ---- Added in version 2 ------------------------------------------------ */
+
+.hbtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#langsel,
+.toolpanel select,
+.modal select,
+.tipbtns select {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: #14213d;
+  min-height: 40px;
+}
+.tipbtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tip.restore {
+  margin: 0 auto 24px;
+  max-width: 560px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+
+/* "More tools" menu */
+.menu {
+  position: relative;
+}
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menupanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 8;
+  display: grid;
+  min-width: 230px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(var(--shadow) / 0.25);
+}
+.menu.open-right .menupanel {
+  right: auto;
+  left: 0;
+}
+.menupanel button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.menupanel button:hover,
+.menupanel button:focus-visible {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.menupanel hr {
+  border: 0;
+  border-top: 1.5px solid var(--line);
+  margin: 4px 6px;
+  width: auto;
+}
+#startover {
+  color: var(--stamp);
+}
+
+/* Page tools */
+.ptools {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.zhint {
+  display: flex;
+  gap: 12px;
+  margin: -4px 0 10px;
+  min-height: 1.2em;
+}
+.toolpanel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blue) 12%, var(--bg));
+  font-weight: 500;
+}
+.toolpanel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolpanel .note {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+
+/* Overlay on the big page: crop, marks and redaction boxes */
+#ov {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  touch-action: none;
+}
+#pbox.tooling #ov {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+#pbox.tooling .tl {
+  pointer-events: none;
+}
+.ov .mark {
+  position: absolute;
+  white-space: pre;
+  color: #000;
+  line-height: 1;
+}
+.ov .mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ov .grip {
+  display: none;
+}
+#pbox[data-tool="sign"] .mark {
+  cursor: move;
+  outline: 1px dashed rgb(39 68 216 / 0.6);
+  outline-offset: 2px;
+}
+#pbox[data-tool="sign"] .mark.on {
+  outline: 2px solid #2744d8;
+}
+#pbox[data-tool="sign"] .mark.on .grip {
+  display: block;
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2744d8;
+  border: 2px solid #fff;
+  cursor: nwse-resize;
+}
+.ov .rbox {
+  position: absolute;
+  background: #000;
+}
+#pbox[data-tool="redact"] .rbox {
+  cursor: pointer;
+  outline: 1px solid #ff7d70;
+}
+.ov .cropshade {
+  position: absolute;
+  box-shadow: 0 0 0 99999px rgb(10 15 30 / 0.45);
+  outline: 2px dashed #fff;
+  pointer-events: none;
+}
+.ov .draft {
+  position: absolute;
+  border: 2px dashed #2744d8;
+  background: rgb(39 68 216 / 0.12);
+}
+.ov .draft.redact {
+  border-color: #000;
+  background: rgb(0 0 0 / 0.45);
+}
+
+/* Dragging a page on a touch screen */
+.ghost {
+  position: fixed;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 40;
+  transform: scale(1.05);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* Dialogs */
+.modal .box.wide {
+  width: min(640px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+}
+.modal .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+.modal .row.chk {
+  justify-content: flex-start;
+  font-weight: 500;
+}
+.modal .row select {
+  flex: 0 1 60%;
+  min-width: 0;
+}
+.modal input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+#sigpad {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  background: #fff;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.sigpane {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.sigpane input {
+  width: 100%;
+}
+.formfields {
+  display: grid;
+  gap: 10px;
+}
+.formfields h3 {
+  margin: 6px 0 0;
+  font: 700 1rem var(--display);
+}
+.ffield {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.ffield.chk {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.ffield.chk input {
+  order: -1;
+}
+.ffield input,
+.ffield select,
+.ffield textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: #14213d;
+}
+.dock .keep {
+  font-weight: 500;
+  justify-content: flex-start !important;
+}
+.dock .protect input[type="password"] {
+  flex: 0 1 190px;
+}
+@media (max-width: 700px) {
+  .ptools {
+    margin-left: 0;
+  }
+}

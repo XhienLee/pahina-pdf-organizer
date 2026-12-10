@@ -1,0 +1,17 @@
+{
+  "name": "pahina",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A free PDF page organizer that runs in your browser.",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "playwright test",
+    "sri": "node scripts/add-sri.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "heic2any": "0.0.4",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "3.11.174"
+  }
+}

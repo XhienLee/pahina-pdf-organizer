@@ -1,8 +1,9 @@
 # Pahina
 
 A free PDF page organizer that runs in your browser. Merge files, reorder,
-rotate and remove pages, turn photos into a PDF, compress, or save pages as
-images. No account, no signup, nothing to install.
+rotate and remove pages, crop, sign, redact, fill in forms, clean up scans,
+add a password, compress, or save pages as images. No account, no signup.
+Install it as an app if you like, and it works offline.
 
 > No file is sent to a server. Everything happens in your browser.
 
@@ -13,7 +14,7 @@ images. No account, no signup, nothing to install.
 This README has two parts:
 
 1. [Using Pahina](#part-1-using-pahina), for people who just want to use the site
-2. [Self-hosting](#part-2-self-hosting), for putting your own copy online
+2. [Self-hosting and development](#part-2-self-hosting-and-development), for putting your own copy online or changing the code
 
 ---
 
@@ -21,7 +22,7 @@ This README has two parts:
 
 ## Quick start
 
-1. Drop PDFs or photos (JPG, PNG) onto the page, or press **Choose files**.
+1. Drop PDFs or photos (JPG, PNG, WebP, HEIC and more) onto the page, or press **Choose files**.
 2. Fix your pages: drag to reorder, rotate, remove.
 3. Press **Save** at the bottom. Your file downloads.
 
@@ -30,77 +31,107 @@ Your original files are never changed. Pahina makes a new file.
 ## Common jobs
 
 **Merge PDFs.** Add all the files (together or one after another with **Add
-files**). Drag pages into the order you want, then **Save all**.
+files**). Drag pages into the order you want, then **Save all**. Each file's
+bookmarks are kept, one bookmark per file is added, and links between pages
+keep working.
 
 **Extract or split pages.** Type the pages you want in the box, for example
-`1-3, 5, 8-10`, and press **Select**. Then press **Save N selected**. Only
-those pages go into the new PDF.
+`1-3, 5, 8-10`, and press **Select**. Then press **Save N selected**.
 
 **Remove pages.** Press the bin icon on a page, or select several pages and press
 **Remove selected**. Mistake? Press Ctrl+Z (Cmd+Z on a Mac).
 
 **Reorder pages.** Drag a page with the mouse. On a touch screen, press and hold
 a page for half a second until it lifts, then drag. You can also use the arrow
-buttons, or **Reverse order** to flip everything.
+buttons, or **More tools > Reverse order**.
 
 **Rotate pages.** Press the rotate icon on a page, or select several and press
 **Rotate selected**. Each press turns 90°.
 
-**Photos to PDF.** Add your JPG or PNG files. Each photo becomes a page. Under
-**Options**, *Page size for photos* keeps each photo's own shape (default) or
-fits it to A4, Letter or Long bond (8.5×13).
+**Photos to PDF.** Add your photos. Each becomes a page. Under **Options**,
+*Page size for photos* keeps each photo's own shape (default) or fits it to A4,
+Letter or Long bond (8.5×13). iPhone HEIC photos are converted in the browser.
 
 **Make a PDF smaller.** Under **Options**, set **Compress** to Smaller file,
-Balanced or Higher quality, then save. This shrinks the photos inside the PDF
-and keeps the text, links and signatures. A PDF that is mostly text may not get
-much smaller.
+Balanced or Higher quality, or Under a size with a limit in KB. This shrinks the
+photos inside the PDF and keeps the text, links and signatures.
 
-**Save pages as images.** Under **Options**, set **Save as** to Images (PNG) or
-Images (JPG). One page downloads as one image. Several pages download as one
-ZIP. *Image quality* is Standard (about 150 dpi) or High resolution (about 300 dpi).
+**Save pages as images.** Under **Options**, set **Save as** to Images (PNG),
+Images (JPG) or Images (WebP). Several pages download as one ZIP.
 
-**Open a password-protected PDF.** Enter the password when asked. The saved copy
-has no password, and its pages are saved as images, so the text in them can't be
-selected or searched.
+## Page tools
 
-**Split into several PDFs.** Under **Options**, set **Save as** to One PDF per
-page or Split every N pages. Several files download as one ZIP.
+Open a page in Page view and pick a tool from **Page tools**. Press **Done** when
+you're finished. Undo works for all of them.
 
-**Compress to a size.** Set **Compress** to Under a size and type a limit in KB.
-If it can't get there, Pahina says so.
+**Crop.** Drag a box around the part to keep, for this page, the selected pages
+or all pages. **Trim edges automatically** removes empty margins and dark scanner
+edges. Text stays sharp and selectable.
 
-**Page numbers, watermark, file info.** Under **Options**, open **Add to pages**. You can edit the Title, Author, Subject and Keywords, or remove all file info.
+**Sign and fill.** Choose Text, Date, ✔ Check or Signature, then click on the
+page. Draw a signature, type your name, or upload a photo of it. Drag items to
+move them, drag the corner to resize, double-click text to change it, press
+Delete to remove one. Your signature is not stored anywhere.
 
-**Duplicate or add a blank page.** Use the copy and page-plus icons on a page.
+**Redact.** Drag over anything private. When you save, those pages become
+pictures with the black boxes burned in, so the hidden text is gone for good.
+Check the result before you share it.
+
+## More tools
+
+**Fill in forms.** If a PDF has form fields, a bar offers to fill them in.
+Tick **Lock answers** to make them part of the page.
+
+**Clean up scans.** Straightens tilted pages, turns them grey or black and white,
+and trims dark or empty edges. Cleaned pages are saved as pictures.
+
+**Find blank pages.** Selects empty pages, such as the backs of a two-sided scan,
+so you can remove them in one go.
+
+**Interleave two scans.** Scanned all the fronts, then all the backs? This puts
+them in order: front 1, back 1, front 2… Backs are usually in reverse order.
 
 **Make scans searchable (OCR).** When pages look scanned, a bar offers to read
-them. Choose a language (English, Filipino, Auto-detect, or English + Filipino
-for mixed pages) and press Start. Auto-detect reads the first page with both
-languages, then keeps the one it finds. Saved PDFs keep the page image with
-invisible text on top. **Save as > Text (.txt)** saves the text. OCR may contain
-mistakes, and its first run downloads the engine and language data.
+them. Choose a language (English, Filipino, Auto-detect, or English + Filipino)
+and press Start. Saved PDFs keep the page image with invisible text on top. The
+first run downloads the OCR engine and language data. OCR may contain mistakes.
 
-**Find text in pages.** Type a word in the Find box to select every page that
-contains it. It searches real text and OCR text.
+**Find text in pages.** Type a word and press Find to select every page that
+contains it.
 
-## Two ways to look at your pages
+## Saving options
 
-- **Page** (the default): one page large, with a strip of thumbnails. Use
-  Previous and Next, or the left and right arrow keys. On phones, use **Move
-  earlier** and **Move later**.
-- **Grid**: every page at once. Drag pages to reorder them.
+**Add a password.** Under **Options**, open *Protect with a password* and type it
+twice. The PDF is locked with AES-256. Pahina can't recover a forgotten password.
 
-Double-click a page in Grid to open it in Page view.
+**Open a password-protected PDF.** Enter the password when asked. Its pages are
+saved as images, so their text can't be selected. Add a new password if you want
+the saved copy locked too.
 
-**Zoom and copy text.** In Page view, press **+** and **−** (or hold Ctrl and
-use the mouse wheel, or the + and - keys) to zoom up to 500%. **Fit** resets it.
-Drag over the page to select text, then copy it. This works on pages with real
-text, and on scanned pages once OCR has read them.
+**Page numbers, watermark, file info, resize, pages per sheet.** Under
+**Options**, open **Add to pages**.
 
-## Theme
+## Install, offline and sharing
 
-Press **Theme** at the top to switch between Auto (follows your device), Light
-and Dark. Pahina remembers your choice on this device.
+In Chrome or Edge, press **Install app** at the top. On a phone, use *Add to Home
+screen*. After the first visit Pahina works with no internet (OCR needs internet
+the first time).
+
+Once installed, Pahina shows up when you share a PDF or photo from another app on
+Android, and under *Open with* on a computer, so files open straight in Pahina.
+
+## If the tab closes
+
+Pahina keeps a copy of the current job in this browser (IndexedDB), so a refresh
+or a crash doesn't lose your work. It's offered back the next time you open
+Pahina. **More tools > Start over** clears it. To turn it off, untick *Keep my
+work in this browser* under **Options**. On a shared computer, turn it off or
+press Start over when you're done.
+
+## Language and theme
+
+Choose English or Filipino at the top. **Theme** switches between Auto, Light
+and Dark. Pahina remembers both on this device.
 
 ## Shortcuts
 
@@ -110,86 +141,145 @@ and Dark. Pahina remembers your choice on this device.
 | Ctrl+Y or Ctrl+Shift+Z (Cmd on Mac) | Redo |
 | Left / Right arrow | Previous / next page (Page view) |
 | + / - / 0 | Zoom in / out / fit (Page view) |
+| Delete | Remove the chosen signature or text item |
 
-Undo covers removing, rotating and reordering, up to 50 steps. Adding files
-can't be undone: remove their pages instead.
+Undo covers up to 50 steps. Adding files can't be undone: remove their pages instead.
 
 ## Good to know
 
 - Very large PDFs, or High resolution image export, can run out of memory on
   older phones and laptops. Try Standard quality, or work on fewer pages.
-- Compression only shrinks JPEG-type images, and skips ones that carry special decoding settings.
-- Pahina asks before starting a very large job (about 250 MB of files, or hundreds of pages).
-- On a touch screen, press and hold a page for half a second, then drag it to
-  reorder. The arrow buttons also work.
-- Not included: signing, crop, redact, adding a password.
+- Heavy work (compressing photos, cleaning scans, making ZIPs) runs in a
+  background worker so the page stays responsive.
+- Pages per sheet and resizing drop the links and form fields on those pages.
 
 ## Privacy
 
 Your files are opened, edited and saved by code running in your own browser.
-They are never uploaded. To check for yourself, open your browser's developer
-tools, go to the Network tab, and process a file: you will see no upload.
+They are never uploaded. To check, open your browser's developer tools, go to
+the Network tab, and process a file: you will see no upload.
 
-The page does download its tools (pdf-lib and pdf.js; Tesseract.js and language data only when you start OCR) and fonts from public
-servers when it loads. Those servers can see your IP address, never your files.
+- Files shared to the installed app are handed over inside your device by the
+  browser's service worker. They never leave it.
+- The crash-recovery copy stays in this browser until you save, start over, or
+  turn the option off.
+- The page downloads its tools (pdf-lib and pdf.js; Tesseract.js only when you
+  start OCR; heic2any only for HEIC photos your browser can't open) and fonts
+  from public servers. Those servers can see your IP address, never your files.
 
 ---
 
-# Part 2: Self-hosting
+# Part 2: Self-hosting and development
 
-Pahina is three plain files. Keep them in one folder:
+## Project layout
+
+Plain HTML, CSS and JavaScript modules. There is no build step.
 
 ```
 pahina/
-├── index.html
-├── style.css
-└── app.js
+├── index.html              the page
+├── manifest.webmanifest    install, share target and "Open with" settings
+├── sw.js                   service worker: offline use and shared files
+├── css/style.css
+├── icons/                  app icons
+├── docs/                   the screenshot in this README
+├── js/
+│   ├── main.js             starts the app and connects the parts
+│   ├── libs.js             addresses and hashes of outside libraries
+│   ├── core/               shared helpers: state and undo, dialogs,
+│   │                       translations, downloads, IndexedDB, worker
+│   ├── load/               opening files, crash recovery, shared files
+│   ├── view/               drawing pages, Grid, Page view, touch
+│   ├── tools/              crop, sign, redact, OCR, forms, clean-up…
+│   ├── save/               building the PDF, compression, bookmarks,
+│   │                       password encryption, images and text
+│   └── workers/            the background worker for heavy jobs
+├── scripts/
+│   ├── serve.mjs           small local server
+│   └── add-sri.mjs         refreshes the libraries' integrity hashes
+└── tests/                  Playwright tests
 ```
 
-## Localhost
+Start reading at `js/main.js`. Each file begins with a comment saying what it
+does.
 
-Open a terminal in the folder and run one of these:
+To add a Filipino translation, add the English text and its translation to
+`js/core/i18n-fil.js`. Text with no entry shows in English.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) 18 or newer.
 
 ```sh
-python3 -m http.server 8080
+npm start
 ```
+
+Then open <http://localhost:8080>. Any static server works too, for example
+`python3 -m http.server 8080`. Opening `index.html` straight from the disk
+doesn't work, because browsers block modules on `file://`.
+
+The service worker (offline use, install, share target) only runs on
+`localhost` or `https://`.
+
+## Tests
 
 ```sh
-npx serve .
+npm install
+npx playwright install chromium
+npm test
 ```
 
-Then open <http://localhost:8080>. On Windows, use `python` or `py` if `python3` isn't found.
+The tests serve the libraries from `node_modules`, so they need no internet
+once installed. `TESTING.md` lists the things to check by hand.
 
-This needs an internet connection, because the page loads pdf-lib, pdf.js and
-the fonts from public servers.
+## Putting it online
+
+Upload every file except `node_modules`, `tests` and `test-results` to any
+static host (Cloudflare Pages or Workers, GitHub Pages, Netlify, your own server).
+It must be served over `https://`.
+
+**Share target.** Shared files arrive as a POST to `/share-target`, which the
+service worker answers inside the browser. Your server never sees them, unless
+the service worker isn't installed yet. Make your host refuse or ignore POSTs
+to that path, so a file is never sent to it by accident.
+
+**After changing files,** raise `VERSION` in `sw.js` so installed copies fetch
+the new ones. If you add a JavaScript file, add it to `APP_FILES` in `sw.js` too
+(a test checks this).
+
+**After changing a library version,** run `npm run sri` to refresh the
+integrity hashes in `index.html` and `js/libs.js`.
 
 ## Fully offline
 
-Download three files into a `vendor/` folder next to `index.html`:
+The service worker already saves the libraries after the first visit. To run
+with no internet at all, even the first time, self-host them. Download these
+into a `vendor/` folder next to `index.html`:
 
-```bat
+```sh
 mkdir vendor
 curl -o vendor/pdf-lib.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js
 curl -o vendor/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
 curl -o vendor/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js
+curl -o vendor/heic2any.min.js https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js
 ```
 
-Then change three things:
+Then:
 
-1. In `index.html`, change the two `<script src="https://cdnjs...">` lines to
+1. In `index.html`, point the two `<script src="https://cdnjs...">` tags at
    `vendor/pdf-lib.min.js` and `vendor/pdf.min.js`.
-2. In `app.js` (line 10), change the `workerSrc` address to `vendor/pdf.worker.min.js`.
-3. In `index.html`, delete the two Google Fonts `<link>` lines at the top. The page
+2. In `js/libs.js`, change `PDFJS_WORKER` to `vendor/pdf.worker.min.js` and the
+   `HEIC2ANY` address to `vendor/heic2any.min.js`.
+3. In `index.html`, delete the Google Fonts `<link>` lines at the top. The page
    then uses your system fonts.
+4. Add the `vendor/` files to `APP_FILES` in `sw.js`.
 
-Run the localhost command again. It now works with no internet.
-
-OCR is the exception. It loads Tesseract.js and its language data from a public
-server the first time you press Start, so it needs internet until you host those
-files yourself.
+OCR still loads Tesseract.js and its language data from a public server the
+first time you press Start, until you host those files yourself.
 
 ## Credits
 
-Built with [pdf-lib](https://pdf-lib.js.org/), [pdf.js](https://mozilla.github.io/pdf.js/)
-and [Tesseract.js](https://tesseract.projectnaptha.com/) (for OCR).
+Built with [pdf-lib](https://pdf-lib.js.org/), [pdf.js](https://mozilla.github.io/pdf.js/),
+[Tesseract.js](https://tesseract.projectnaptha.com/) (OCR) and
+[heic2any](https://github.com/alexcorvi/heic2any) (HEIC photos).
 Check each library's license before you redistribute them.
