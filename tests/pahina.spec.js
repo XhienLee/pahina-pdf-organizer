@@ -275,6 +275,7 @@ test.describe("page view scrolling", () => {
     });
     expect(inView).toBe(true);
     // Far pages keep only their small picture.
+    await page.waitForFunction(() => document.querySelector(".pv.cur img.big").src.length > 10000);
     const sizes = await page.evaluate(() => ({
       far: document.querySelector(".pv img.big").src.length,
       near: document.querySelector(".pv.cur img.big").src.length,
@@ -308,6 +309,39 @@ test.describe("page view scrolling", () => {
     expect(out.pages[0].view[3] - out.pages[0].view[1]).toBeLessThan(842 * 0.4);
     expect(out.pages[1].view[3] - out.pages[1].view[1]).toBe(842);
     expect(out.pages[2].view[3] - out.pages[2].view[1]).toBe(842);
+  });
+});
+
+test.describe("starting points", () => {
+  test("Page view opens at Whole page, and a tool does not resize the pages", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(3))], 3);
+    await expect(page.locator("#zwhole")).toHaveAttribute("aria-pressed", "true");
+    const before = (await page.locator(".pv.cur .pbox").boundingBox()).height;
+    await page.click('[data-tool="crop"]');
+    await expect(page.locator("#tp-crop")).toBeVisible();
+    const during = (await page.locator(".pv.cur .pbox").boundingBox()).height;
+    expect(Math.abs(during - before)).toBeLessThan(1);
+    await page.click("#tp-crop [data-tool-done]");
+    await expect(page.locator("#zwhole")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("quick jobs set the options before saving", async ({ page }) => {
+    await open(page);
+    for (const [job, check] of [
+      ["resize", async () => expect(page.locator("#psize")).toHaveValue("a4")],
+      ["text", async () => expect(page.locator("#fmt")).toHaveValue("txt")],
+      ["numbers", async () => expect(page.locator("#pnum")).toBeChecked()],
+    ]) {
+      await page.goto("/");
+      await page.waitForFunction(() => window.pdfjsLib && window.PDFLib);
+      await page.evaluate(() => (document.querySelector(".moretasks").open = true));
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click('[data-task="' + job + '"]')]);
+      await chooser.setFiles([pdf("a.pdf", await textPdf(2))]);
+      await expect(page.locator("#count")).toHaveText("2 pages");
+      await check();
+    }
+    expect(page.errors).toEqual([]);
   });
 });
 
