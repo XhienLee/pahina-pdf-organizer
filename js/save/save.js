@@ -1,11 +1,28 @@
 // The Save button: one PDF, several PDFs, images or text.
 import { state, pageKey } from "../core/state.js";
-import { $, toast, ask, plural } from "../core/dom.js";
+import { $, toast, ask, plural, fileSize } from "../core/dom.js";
 import { t } from "../core/text.js";
 import { download, makeZip, numbered, canvasBlob } from "../core/files.js";
 import { composePage } from "../view/render-page.js";
 import { waitForOcr } from "../tools/ocr.js";
 import { buildPdf, readOptions } from "./build-pdf.js";
+
+// The note beside Save: the file name, or what was saved last until the
+// next change.
+let savedNote = "";
+export function clearSaved() {
+  savedNote = "";
+}
+function saved(note) {
+  savedNote = note;
+  showDockInfo();
+}
+export function showDockInfo() {
+  const el = $("#dockinfo");
+  el.textContent = savedNote || "";
+  el.classList.toggle("done", !!savedNote);
+  el.title = savedNote;
+}
 
 export function baseName() {
   return ($("#name").value || "pahina-output")
@@ -67,6 +84,7 @@ async function saveImages(list, format, button) {
   const name = files.length === 1 ? files[0].name : base + ".zip";
   download(files.length === 1 ? new Blob([files[0].data], { type: mime }) : await makeZip(files), name);
   toast(t("Saved {images} as {name}.", { images: plural(files.length, "image", "images"), name }));
+  saved(t("Saved {name}", { name }));
 }
 
 // Text of a page for the .txt file, leaving out redacted words.
@@ -112,6 +130,18 @@ async function saveText(list) {
   let msg = t("Saved the text of {pages}.", { pages: plural(list.length, "page", "pages") });
   if (empty) msg += " " + t("{n} had no text. Run OCR on scanned pages first.", { n: empty });
   toast(msg);
+  saved(t("Saved {name}", { name: baseName() + ".txt" }));
+}
+
+// Checks the two password boxes. If they differ, opens Options at them.
+function passwordsMatch() {
+  if ($("#pwset").value === $("#pwset2").value) return true;
+  const opts = $(".opts"),
+    protect = $(".protect");
+  opts.open = true;
+  protect.open = true;
+  $("#pwset2").focus();
+  return false;
 }
 
 async function savePdfs(list, format, button) {
@@ -120,7 +150,7 @@ async function savePdfs(list, format, button) {
     groups = [];
   for (let i = 0; i < list.length; i += size) groups.push(list.slice(i, i + size));
   const opt = readOptions();
-  if (opt.password && opt.password !== $("#pwset2").value)
+  if (!passwordsMatch())
     throw Object.assign(new Error("password mismatch"), { userMessage: t("The two passwords don’t match.") });
   const base = baseName(),
     cache = {},
@@ -146,10 +176,24 @@ async function savePdfs(list, format, button) {
     files.length === 1 ? new Blob([files[0].data], { type: "application/pdf" }) : await makeZip(files),
     name,
   );
-  let msg = t("Saved {pages} as {name} ({mb} MB).", {
+  // Size before compression: the files the pages came from.
+  const seen = new Set();
+  let before = 0;
+  list.forEach((p) => {
+    const src = state.sources[p.src];
+    if (!seen.has(p.src) && src.bytes) {
+      seen.add(p.src);
+      before += src.bytes.byteLength;
+    }
+  });
+  const sizeText =
+    opt.compress !== "off" && before > total
+      ? t("{size}, was {before}", { size: fileSize(total), before: fileSize(before) })
+      : fileSize(total);
+  let msg = t("Saved {pages} as {name} ({size}).", {
     pages: plural(list.length, "page", "pages"),
     name,
-    mb: (total / 1048576).toFixed(2),
+    size: sizeText,
   });
   if (files.length > 1) msg += " " + t("That’s {n} PDFs in one ZIP.", { n: files.length });
   if (missed) msg += " " + t("Couldn’t get under {kb} KB. This is the smallest it would go.", { kb: Math.round(missed / 1024) });
@@ -158,34 +202,85 @@ async function savePdfs(list, format, button) {
   if (failedMarks) msg += " " + t("Some added text uses letters the PDF font can’t show, so it was left out.");
   if (opt.password) msg += " " + t("The file is protected with your password.");
   toast(msg, !!failedMarks);
+  saved(t("Saved {name} ({size})", { name, size: fileSize(total) }) + (opt.password ? " · " + t("locked") : ""));
+}
+
+// Redacted pages turn into pictures. Ask once per job before the first save.
+let redactOk = false;
+export function resetRedactOk() {
+  redactOk = false;
+}
+async function redactionOk(list, format) {
+  if (redactOk || format === "txt") return true;
+  const n = list.filter((p) => p.boxes && p.boxes.length).length;
+  if (!n) return true;
+  redactOk = await ask(
+    t("Save redacted pages?"),
+    t(
+      n === 1
+        ? "1 page has black boxes. It will be saved as a picture, so the hidden text is gone for good and the page's text can't be selected. Check the result before you share it."
+        : "{n} pages have black boxes. They will be saved as pictures, so the hidden text is gone for good and their text can't be selected. Check the result before you share it.",
+      { n },
+    ),
+    "Save",
+  );
+  return redactOk;
+}
+
+async function doSave(all) {
+  const button = $("#save");
+  let list = all ? [] : state.pages.filter((p) => p.sel);
+  if (!list.length) list = state.pages.slice();
+  if (!list.length) return;
+  const format = $("#fmt").value;
+  if (!(await bigJobOk(list, format))) return;
+  if (!(await redactionOk(list, format))) return;
+  if (format !== "png" && format !== "jpg" && format !== "webp") await waitForOcr();
+  const label = button.textContent;
+  button.disabled = $("#saveall").disabled = true;
+  try {
+    if (format === "png" || format === "jpg" || format === "webp") await saveImages(list, format, button);
+    else if (format === "txt") await saveText(list);
+    else await savePdfs(list, format, button);
+  } catch (e) {
+    console.error(e);
+    toast(
+      e.userMessage ||
+        (["png", "jpg", "webp"].includes(format)
+          ? t("Couldn’t make the images. The page may be too large for this device’s memory. Try Standard quality.")
+          : t("Couldn’t build the PDF. One of the files may be protected or damaged, or the watermark has characters this font can’t draw.")),
+      true,
+    );
+  }
+  button.disabled = $("#saveall").disabled = false;
+  button.textContent = label;
+}
+
+// Tells right away whether the two passwords match.
+function checkPasswords() {
+  const a = $("#pwset").value,
+    b = $("#pwset2").value,
+    msg = $("#pwmsg");
+  msg.className = "pwmsg";
+  if (!a && !b) msg.textContent = "";
+  else if (!b) msg.textContent = t("Type the password again.");
+  else if (a === b) {
+    msg.textContent = t("Passwords match.");
+    msg.classList.add("ok");
+  } else {
+    msg.textContent = t("The two passwords don’t match.");
+    msg.classList.add("bad");
+  }
+  $("#pwset2").setAttribute("aria-invalid", !!b && a !== b);
 }
 
 export function setupSave() {
-  $("#save").onclick = async () => {
-    const button = $("#save");
-    let list = state.pages.filter((p) => p.sel);
-    if (!list.length) list = state.pages.slice();
-    if (!list.length) return;
-    const format = $("#fmt").value;
-    if (!(await bigJobOk(list, format))) return;
-    if (format !== "png" && format !== "jpg" && format !== "webp") await waitForOcr();
-    const label = button.textContent;
-    button.disabled = true;
-    try {
-      if (format === "png" || format === "jpg" || format === "webp") await saveImages(list, format, button);
-      else if (format === "txt") await saveText(list);
-      else await savePdfs(list, format, button);
-    } catch (e) {
-      console.error(e);
-      toast(
-        e.userMessage ||
-          (["png", "jpg", "webp"].includes(format)
-            ? t("Couldn’t make the images. The page may be too large for this device’s memory. Try Standard quality.")
-            : t("Couldn’t build the PDF. One of the files may be protected or damaged, or the watermark has characters this font can’t draw.")),
-        true,
-      );
-    }
-    button.disabled = false;
-    button.textContent = label;
-  };
+  $("#save").onclick = () => doSave(false);
+  $("#saveall").onclick = () => doSave(true);
+  $("#pwset").addEventListener("input", checkPasswords);
+  $("#pwset2").addEventListener("input", checkPasswords);
+  $("#pwset").addEventListener("change", checkPasswords);
+  $("#pwset2").addEventListener("change", checkPasswords);
+  $("#pwshow").onchange = () =>
+    ["#pwset", "#pwset2"].forEach((s) => ($(s).type = $("#pwshow").checked ? "text" : "password"));
 }

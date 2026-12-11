@@ -182,6 +182,8 @@ async function addImage(f) {
 export async function addFiles(list) {
   const files = Array.from(list || []);
   if (!files.length) return;
+  // Several files at once usually means merging: show them all in Grid.
+  if (!state.pages.length && files.length > 1) state.view = "grid";
   hooks.showWork();
   let done = 0;
   for (const f of files) {

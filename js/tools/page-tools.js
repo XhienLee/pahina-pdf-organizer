@@ -12,7 +12,7 @@
 import { state, render } from "../core/state.js";
 import { $, $$ } from "../core/dom.js";
 import { pointOnPage } from "../view/overlay.js";
-import { currentPage, setExtraPainter, refreshOverlay } from "../view/page-view.js";
+import { currentPage, setExtraPainter, refreshOverlay, wholePage } from "../view/page-view.js";
 
 const tools = {};
 let pressed = false;
@@ -37,6 +37,8 @@ export function setTool(name) {
     state.view = "focus";
     render();
   } else refreshOverlay();
+  // Show the whole page, so every corner can be reached.
+  if (tool) wholePage();
 }
 
 export function setupPageTools() {
@@ -73,8 +75,11 @@ export function setupPageTools() {
   document.addEventListener("keydown", (e) => {
     const tool = state.tool && tools[state.tool];
     if (!tool || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if (document.querySelector(".modal:not([hidden])")) return;
-    if (e.key === "Escape") return setTool(null);
+    if (document.querySelector(".modal:not([hidden])") || !$("#helpview").hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault(); // so Escape doesn't also clear the selection
+      return setTool(null);
+    }
     if (tool.key) tool.key(e);
   });
 }

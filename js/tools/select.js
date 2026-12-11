@@ -58,25 +58,41 @@ export async function pageText(p) {
 }
 
 async function findText() {
-  const q = $("#find").value.trim().toLowerCase();
+  const raw = $("#find").value.trim(),
+    q = raw.toLowerCase();
   if (!q) return toast(t("Type a word or phrase to find."), true);
-  let hits = 0,
-    skipped = 0;
+  const had = state.pages.filter((p) => p.sel).length,
+    found = [];
+  let skipped = 0;
   for (const p of state.pages) {
-    p.sel = (await pageText(p)).toLowerCase().includes(q);
-    if (p.sel) hits++;
+    if ((await pageText(p)).toLowerCase().includes(q)) found.push(p);
     else if (state.scanned[pageKey(p)] && !state.ocr[pageKey(p)]) skipped++;
   }
-  render();
-  let msg =
-    hits === 1
-      ? t("1 page matches. It is selected.")
-      : t("{n} pages match. They are selected.", { n: hits });
+  let msg;
+  if (!found.length) {
+    // Nothing found: leave the selection as it was.
+    msg = t("No pages contain “{q}”.", { q: raw });
+    if (had) msg += " " + t("Your selection didn’t change.");
+  } else {
+    state.pages.forEach((p) => (p.sel = found.includes(p)));
+    render();
+    msg = t(found.length === 1 ? "1 page contains “{q}”. It is selected." : "{n} pages contain “{q}”. They are selected.", {
+      n: found.length,
+      q: raw,
+    });
+    if (had) msg += " " + t("This replaced your earlier selection.");
+  }
   if (skipped)
     msg += " " + t("{pages} weren’t searched because they are scans. Run OCR first.", {
       pages: plural(skipped, "scanned page", "scanned pages"),
     });
-  toast(msg, !hits && !skipped);
+  toast(msg, !found.length && !skipped);
+}
+
+// Select all, or clear the selection.
+export function selectAll(on = true) {
+  state.pages.forEach((p) => (p.sel = on));
+  render();
 }
 
 export function setupSelect() {
@@ -84,9 +100,6 @@ export function setupSelect() {
   $("#range").addEventListener("keydown", (e) => e.key === "Enter" && selectByRange());
   $("#findbtn").onclick = findText;
   $("#find").addEventListener("keydown", (e) => e.key === "Enter" && findText());
-  $("#selall").onclick = () => {
-    const all = state.pages.every((p) => p.sel);
-    state.pages.forEach((p) => (p.sel = !all));
-    render();
-  };
+  $("#selall").onclick = $("#selall2").onclick = () => selectAll(true);
+  $("#selclear").onclick = () => selectAll(false);
 }

@@ -2,7 +2,7 @@
 // sides and a file of back sides (usually in reverse order). This puts
 // them together as front 1, back 1, front 2, back 2…
 import { state, snap, render } from "../core/state.js";
-import { $, openModal, toast, esc } from "../core/dom.js";
+import { $, openModal, toast, esc, undoToast } from "../core/dom.js";
 import { t } from "../core/text.js";
 
 // Mixes two lists: a1, b1, a2, b2 … Leftovers go at the end.
@@ -64,6 +64,6 @@ export function openInterleave() {
     rest.splice(Math.min(at, rest.length), 0, ...mixed);
     state.pages = rest;
     render();
-    toast(t("Pages interleaved. Undo with Ctrl+Z."));
+    undoToast(t("Pages interleaved."));
   };
 }

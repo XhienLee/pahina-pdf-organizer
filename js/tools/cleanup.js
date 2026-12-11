@@ -2,7 +2,7 @@
 // white (smaller files, easier to read), and trim dark or empty edges.
 // Cleaned pages are saved as pictures.
 import { state, snap, render } from "../core/state.js";
-import { $, openModal, toast, setProgress, plural } from "../core/dom.js";
+import { $, openModal, toast, setProgress, plural, undoToast } from "../core/dom.js";
 import { t } from "../core/text.js";
 import { run } from "../core/worker.js";
 import { pagePixels, makeThumb } from "../view/render-page.js";
@@ -56,7 +56,7 @@ async function cleanUp() {
     const trimmed = await autoCrop(list);
     msg += " " + t("Edges trimmed: {n}.", { n: trimmed });
   }
-  toast(msg + " " + t("Undo with Ctrl+Z."));
+  undoToast(msg);
 }
 
 async function resetCleanup() {

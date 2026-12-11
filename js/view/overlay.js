@@ -96,7 +96,7 @@ export function cropClip(p) {
   );
 }
 
-// Converts a pointer position on screen into page fractions (0–1 from the
+// Converts a pointer position on screen into page fractions (0-1 from the
 // page's top-left), undoing the page's on-screen rotation.
 //   box: the page element (#pbox), rot: its rotation in degrees
 export function pointOnPage(e, box, rot) {

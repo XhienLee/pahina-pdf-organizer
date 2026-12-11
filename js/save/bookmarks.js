@@ -58,7 +58,7 @@ export function writeOutline(doc, tree) {
     let total = 0;
     items.forEach((it, i) => {
       const d = ctx.obj({});
-      d.set(N("Title"), L.PDFHexString.fromText(it.title || "—"));
+      d.set(N("Title"), L.PDFHexString.fromText(it.title || "-"));
       d.set(N("Parent"), parentRef);
       const page = pageRefs[it.page] || pageRefs[(it.items[0] || {}).page];
       if (page) d.set(N("Dest"), ctx.obj([page, "XYZ", null, null, null]));
