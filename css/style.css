@@ -637,8 +637,12 @@ button {
   flex-direction: column;
   gap: 12px;
   overflow: auto;
-  max-height: max(420px, calc(100vh - 320px));
   padding: 2px;
+  /* stays on the left while the pages scroll, with its own scrollbar */
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  max-height: calc(100vh - 24px - var(--dockh, 72px));
 }
 .st {
   position: relative;
@@ -664,20 +668,39 @@ button {
   top: 4px;
   left: 4px;
 }
-#stage {
-  position: relative;
-  display: flex;
-  height: max(420px, calc(100vh - 320px));
+.pmain {
+  min-width: 0;
+}
+/* Zoom and tool rows stay at the top while the pages scroll */
+.ptop {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--desk);
+  padding: 2px 0 0;
+}
+.ptop .zbar {
+  margin-bottom: 8px;
+}
+.ptop .toolpanel:not([hidden]) {
+  margin-bottom: 8px;
+}
+/* The pages: one column that scrolls with the window */
+#pages {
   background: var(--bg);
   border-radius: 12px;
-  overflow: auto;
+  padding: 22px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
-#hold {
+.pv {
   position: relative;
-  flex: none;
-  margin: auto;
+  margin: 0 auto 18px;
 }
-#pbox {
+.pv:last-child {
+  margin-bottom: 0;
+}
+.pbox {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -685,10 +708,37 @@ button {
   box-shadow: 0 10px 34px rgb(var(--shadow) / 0.28);
   transition: transform 0.2s;
 }
-#big {
+.pbox .big {
   display: block;
   width: 100%;
   height: 100%;
+}
+#fnum {
+  width: 4.2ch;
+  min-width: 0;
+  text-align: center;
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--field-ink);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+#fnum::-webkit-outer-spin-button,
+#fnum::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#fpos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#fpos label {
+  font-weight: 600;
 }
 .tl {
   position: absolute;
@@ -736,13 +786,16 @@ button {
 .fbar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 14px;
-}
-.fbar {
-  justify-content: space-between;
+  margin-top: 8px;
+  /* pinned above the Save bar */
+  position: sticky;
+  bottom: var(--dockh, 72px);
+  z-index: 4;
+  padding: 8px 0 4px;
+  background: var(--desk);
 }
 .fgroup {
   display: flex;
@@ -752,7 +805,7 @@ button {
 .fbar #fpos {
   font-weight: 600;
   min-width: 9ch;
-  text-align: center;
+  justify-content: center;
 }
 /* Icon buttons, with the name shown as a tooltip */
 .btn.ib {
@@ -807,6 +860,14 @@ button {
   #strip {
     flex-direction: row;
     max-height: none;
+    position: static;
+  }
+  #pages {
+    padding: 12px;
+  }
+  /* On a phone the bars would fill the screen, so this one scrolls away */
+  .ptop {
+    position: static;
   }
 }
 [hidden] {
@@ -965,18 +1026,18 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
 }
 
 /* Overlay on the big page: crop, marks and redaction boxes */
-#ov {
+.pbox .ov {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
   touch-action: none;
 }
-#pbox.tooling #ov {
+#pages.tooling .ov {
   pointer-events: auto;
   cursor: crosshair;
 }
-#pbox.tooling .tl {
+#pages.tooling .tl {
   pointer-events: none;
 }
 .ov .mark {
@@ -993,15 +1054,15 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
 .ov .grip {
   display: none;
 }
-#pbox[data-tool="sign"] .mark {
+#pages[data-tool="sign"] .mark {
   cursor: move;
   outline: 1px dashed rgb(39 68 216 / 0.6);
   outline-offset: 2px;
 }
-#pbox[data-tool="sign"] .mark.on {
+#pages[data-tool="sign"] .mark.on {
   outline: 2px solid #2744d8;
 }
-#pbox[data-tool="sign"] .mark.on .grip {
+#pages[data-tool="sign"] .mark.on .grip {
   display: block;
   position: absolute;
   right: -9px;
@@ -1017,7 +1078,7 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
   position: absolute;
   background: #000;
 }
-#pbox[data-tool="redact"] .rbox {
+#pages[data-tool="redact"] .rbox {
   cursor: pointer;
   outline: 1px solid #ff7d70;
 }

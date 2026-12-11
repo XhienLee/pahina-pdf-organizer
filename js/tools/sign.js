@@ -4,7 +4,7 @@
 import { snap, render } from "../core/state.js";
 import { $, $$, openModal, toast } from "../core/dom.js";
 import { t } from "../core/text.js";
-import { currentPage, refreshOverlay, setActiveMark, activeMark } from "../view/page-view.js";
+import { currentPage, refreshOverlay, setActiveMark, activeMark, onPageSwitch } from "../view/page-view.js";
 import { clamp01 } from "../view/overlay.js";
 import { registerTool } from "./page-tools.js";
 
@@ -26,6 +26,9 @@ function selectMark(i) {
 }
 
 // Asks for the text of a text mark. Resolves { text, size } or null.
+// Another page became current, so the chosen mark no longer applies.
+onPageSwitch(() => ($("#markdel").hidden = true));
+
 function askText(title, text = "", size = "m") {
   return new Promise((resolve) => {
     $("#textmt").textContent = title;

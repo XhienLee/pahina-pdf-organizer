@@ -76,10 +76,11 @@ Images (JPG) or Images (WebP). Several pages download as one ZIP.
 
 ## Page tools
 
-Open a page in Page view and pick a tool from **Page tools**. The page stays at
-full width so details are easy to hit; drag near the top or bottom of the view
-and it scrolls, or press **Whole page** to see all of it. Press **Done** when
-you're finished. Undo works for all of them.
+Open Page view and pick a tool from **Page tools**. A tool works on whichever
+page the pointer is over, so you can scroll from page to page without switching.
+Pages stay at full width so details are easy to hit; drag near the top or bottom
+of the view and it scrolls, or press **Whole page** to fit a page in view. Press
+**Done** when you're finished. Undo works for all of them.
 
 **Crop.** Drag a box around the part to keep, for this page, the selected pages
 or all pages. **Trim edges automatically** removes empty margins and dark scanner

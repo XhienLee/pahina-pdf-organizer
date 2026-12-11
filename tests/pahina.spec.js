@@ -85,7 +85,7 @@ async function inspect(page, bytes, password) {
 
 // Clicks or drags on the big page in Page view, in page fractions.
 async function pageBox(page) {
-  return page.locator("#pbox").boundingBox();
+  return page.locator(".pv.cur .pbox").boundingBox();
 }
 async function dragOnPage(page, x0, y0, x1, y1) {
   const b = await pageBox(page);
@@ -100,9 +100,7 @@ async function dragOnPage(page, x0, y0, x1, y1) {
 async function clickOnPage(page, x, y) {
   let b = await pageBox(page);
   await page.evaluate((py) => {
-    const stage = document.querySelector("#stage"),
-      s = stage.getBoundingClientRect();
-    stage.scrollTop += py - (s.top + s.height / 2);
+    window.scrollBy(0, py - window.innerHeight / 2);
   }, b.y + y * b.height);
   b = await pageBox(page);
   await page.mouse.click(b.x + x * b.width, b.y + y * b.height);
@@ -192,7 +190,8 @@ test.describe("arranging pages", () => {
     await add(page, [pdf("a.pdf", await textPdf(3))], 3);
     await page.click("#fr");
     await expect(page.locator("#toast .tmsg")).toHaveText("Moved page 1 to position 2.");
-    await expect(page.locator("#fpos")).toHaveText("Page 2 of 3");
+    await expect(page.locator("#fnum")).toHaveValue("2");
+    await expect(page.locator("#ftotal")).toHaveText("3");
     await page.click("#toast .tact");
     const out = await inspect(page, (await save(page)).bytes);
     expect(out.pages[0].text).toContain("Page 1");
@@ -234,13 +233,91 @@ test.describe("arranging pages", () => {
   });
 });
 
+test.describe("page view scrolling", () => {
+  test("pages flow in the window, and the page number follows the scroll", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(6))], 6);
+    // One scroller: the pages box never scrolls up and down by itself.
+    const inner = await page.evaluate(() => {
+      const el = document.querySelector("#pages");
+      return el.scrollHeight - el.clientHeight;
+    });
+    expect(inner).toBeLessThanOrEqual(1);
+    expect(await page.locator(".pv").count()).toBe(6);
+    await expect(page.locator("#fnum")).toHaveValue("1");
+    // Scroll to the fourth page with the wheel, not a button.
+    await page.evaluate(() => {
+      const els = document.querySelectorAll(".pv"),
+        top = els[3].getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top - document.querySelector("#ptop").offsetHeight - 12);
+    });
+    await expect(page.locator("#fnum")).toHaveValue("4");
+    await expect(page.locator("#strip .st.cur .badge")).toHaveText("4");
+    // The bars stay in view while the pages scroll.
+    const bars = await page.evaluate(() => ({
+      top: document.querySelector("#ptop").getBoundingClientRect().top,
+      bottom: document.querySelector(".fbar").getBoundingClientRect().bottom,
+      h: window.innerHeight,
+    }));
+    expect(bars.top).toBeLessThan(2);
+    expect(bars.bottom).toBeLessThanOrEqual(bars.h);
+    expect(page.errors).toEqual([]);
+  });
+
+  test("typing a page number jumps to that page, and only nearby pages are drawn", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(12))], 12);
+    await page.fill("#fnum", "9");
+    await expect(page.locator(".pv.cur")).toHaveAttribute("data-n", "9");
+    const inView = await page.evaluate(() => {
+      const r = document.querySelector(".pv.cur").getBoundingClientRect();
+      return r.top < window.innerHeight && r.bottom > 0;
+    });
+    expect(inView).toBe(true);
+    // Far pages keep only their small picture.
+    const sizes = await page.evaluate(() => ({
+      far: document.querySelector(".pv img.big").src.length,
+      near: document.querySelector(".pv.cur img.big").src.length,
+    }));
+    expect(sizes.far).toBeLessThan(sizes.near);
+    await page.click("#fprev");
+    await expect(page.locator("#fnum")).toHaveValue("8");
+  });
+
+  test("a tool works on the page the pointer is over", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(3))], 3);
+    await page.click('[data-tool="crop"]');
+    // Open page 3, then scroll back up and drag on page 1.
+    await page.click("#fnext");
+    await page.click("#fnext");
+    await expect(page.locator("#fnum")).toHaveValue("3");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.click("#zwhole");
+    await page.evaluate(() => {
+      const top = document.querySelectorAll(".pv")[0].getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top - document.querySelector("#ptop").offsetHeight - 12);
+    });
+    const b = await page.locator(".pv").nth(0).locator(".pbox").boundingBox();
+    await page.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.3, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.locator("#fnum")).toHaveValue("1");
+    const out = await inspect(page, (await save(page)).bytes);
+    expect(out.pages[0].view[3] - out.pages[0].view[1]).toBeLessThan(842 * 0.4);
+    expect(out.pages[1].view[3] - out.pages[1].view[1]).toBe(842);
+    expect(out.pages[2].view[3] - out.pages[2].view[1]).toBe(842);
+  });
+});
+
 test.describe("page tools", () => {
   test("crop keeps text and shrinks the visible page", async ({ page }) => {
     await open(page);
     await add(page, [pdf("a.pdf", await textPdf(2))], 2);
     await page.click('[data-tool="crop"]');
     await dragOnPage(page, 0.05, 0.05, 0.6, 0.3);
-    await expect(page.locator("#ov .cropshade")).toHaveCount(1);
+    await expect(page.locator(".pv.cur .ov .cropshade")).toHaveCount(1);
     const out = await inspect(page, (await save(page)).bytes);
     const [x0, y0, x1, y1] = out.pages[0].view;
     expect(x1 - x0).toBeGreaterThan(595 * 0.5);
@@ -272,7 +349,7 @@ test.describe("page tools", () => {
     await clickOnPage(page, 0.3, 0.5);
     await page.fill("#textin", "Juan Dela Cruz");
     await page.click("#textok");
-    await expect(page.locator("#ov .mark")).toHaveCount(1);
+    await expect(page.locator(".pv.cur .ov .mark")).toHaveCount(1);
     await page.click('#signkind [data-kind="date"]');
     await clickOnPage(page, 0.3, 0.6);
     await page.click('#signkind [data-kind="check"]');
@@ -282,9 +359,9 @@ test.describe("page tools", () => {
     await page.click('#sigtabs [data-tab="type"]');
     await page.fill("#signame", "Juan");
     await page.click("#sigok");
-    await expect(page.locator("#ov .mark")).toHaveCount(4);
+    await expect(page.locator(".pv.cur .ov .mark")).toHaveCount(4);
     // Move the text mark.
-    const mark = page.locator("#ov .mark").first();
+    const mark = page.locator(".pv.cur .ov .mark").first();
     await mark.scrollIntoViewIfNeeded();
     const before = await mark.boundingBox();
     await page.mouse.move(before.x + 5, before.y + 5);
@@ -306,9 +383,9 @@ test.describe("page tools", () => {
     await page.click('[data-tool="sign"]');
     await page.click('#signkind [data-kind="check"]');
     await clickOnPage(page, 0.5, 0.5);
-    await expect(page.locator("#ov .mark")).toHaveCount(1);
+    await expect(page.locator(".pv.cur .ov .mark")).toHaveCount(1);
     await page.keyboard.press("Delete");
-    await expect(page.locator("#ov .mark")).toHaveCount(0);
+    await expect(page.locator(".pv.cur .ov .mark")).toHaveCount(0);
   });
 
   test("redaction removes the hidden text for good", async ({ page }) => {
@@ -317,7 +394,7 @@ test.describe("page tools", () => {
     await page.click('[data-tool="redact"]');
     // "Secret number" sits about 19% down the page.
     await dragOnPage(page, 0.08, 0.16, 0.7, 0.21);
-    await expect(page.locator("#ov .rbox")).toHaveCount(1);
+    await expect(page.locator(".pv.cur .ov .rbox")).toHaveCount(1);
     // Saving asks first, because redacted pages become pictures.
     const [dl] = await Promise.all([
       page.waitForEvent("download"),
