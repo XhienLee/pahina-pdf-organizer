@@ -12,7 +12,7 @@
 import { state, render } from "../core/state.js";
 import { $, $$ } from "../core/dom.js";
 import { pointOnPage } from "../view/overlay.js";
-import { currentPage, setExtraPainter, refreshOverlay, wholePage } from "../view/page-view.js";
+import { currentPage, setExtraPainter, refreshOverlay } from "../view/page-view.js";
 
 const tools = {};
 let pressed = false;
@@ -37,8 +37,6 @@ export function setTool(name) {
     state.view = "focus";
     render();
   } else refreshOverlay();
-  // Show the whole page, so every corner can be reached.
-  if (tool) wholePage();
 }
 
 export function setupPageTools() {
@@ -56,12 +54,44 @@ export function setupPageTools() {
     } catch (_) {}
     tool.down(pt(e), e);
   });
+  // While dragging near the top or bottom of the view, the page scrolls,
+  // so a box can reach parts of the page that are out of sight.
+  let lastMove = null,
+    scroller = 0;
+  const autoScroll = () => {
+    const tool = state.tool && tools[state.tool];
+    if (!pressed || !lastMove || !tool) return;
+    const stage = $("#stage"),
+      r = stage.getBoundingClientRect(),
+      y = lastMove.clientY,
+      x = lastMove.clientX,
+      edge = 48;
+    let dy = 0,
+      dx = 0;
+    if (y < r.top + edge) dy = -Math.ceil((r.top + edge - y) / 3);
+    else if (y > r.bottom - edge) dy = Math.ceil((y - (r.bottom - edge)) / 3);
+    if (x < r.left + edge) dx = -Math.ceil((r.left + edge - x) / 3);
+    else if (x > r.right - edge) dx = Math.ceil((x - (r.right - edge)) / 3);
+    if (dx || dy) {
+      const top = stage.scrollTop,
+        left = stage.scrollLeft;
+      stage.scrollTop += dy;
+      stage.scrollLeft += dx;
+      if (stage.scrollTop !== top || stage.scrollLeft !== left) tool.move(pt(lastMove), lastMove);
+    }
+  };
   layer.addEventListener("pointermove", (e) => {
     const tool = state.tool && tools[state.tool];
-    if (tool && pressed && currentPage()) tool.move(pt(e), e);
+    if (!tool || !pressed || !currentPage()) return;
+    lastMove = e;
+    if (!scroller) scroller = setInterval(autoScroll, 30);
+    tool.move(pt(e), e);
   });
   const end = (e) => {
     const tool = state.tool && tools[state.tool];
+    clearInterval(scroller);
+    scroller = 0;
+    lastMove = null;
     if (!pressed) return;
     pressed = false;
     if (tool && currentPage()) tool.up(pt(e), e);
