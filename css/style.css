@@ -3,11 +3,13 @@
   --desk: #dde3ef;
   --paper: #fff;
   --ink: #14213d;
-  --mute: #5a6785;
+  --mute: #4f5b78;
   --line: #c5cee0;
   --blue: #2744d8;
   --blue-ink: #fff;
-  --stamp: #c8352b;
+  --stamp: #b3302a;
+  --field: #fff;
+  --field-ink: #14213d;
   --shadow: 20 33 61;
   --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
   --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -26,6 +28,8 @@
     --blue: #6f8cff;
     --blue-ink: #0b1230;
     --stamp: #ff7d70;
+    --field: #1d2a4d;
+    --field-ink: #e8ecf7;
     --shadow: 0 0 0;
     color-scheme: dark;
   }
@@ -40,6 +44,8 @@
   --blue: #6f8cff;
   --blue-ink: #0b1230;
   --stamp: #ff7d70;
+  --field: #1d2a4d;
+  --field-ink: #e8ecf7;
   --shadow: 0 0 0;
   color-scheme: dark;
 }
@@ -163,7 +169,7 @@ button {
 .stack i {
   transform: rotate(var(--r, 0deg)) translate(var(--x, 0px), var(--y, 0px));
   z-index: var(--z, 1);
-  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .stack i {
   display: grid;
@@ -365,8 +371,8 @@ button {
   padding: 8px 12px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
-  color: #14213d;
+  background: var(--field);
+  color: var(--field-ink);
 }
 .progress {
   height: 4px;
@@ -409,8 +415,8 @@ button {
   padding: 8px 10px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
-  color: #14213d;
+  background: var(--field);
+  color: var(--field-ink);
 }
 .dock .size,
 .dock .cmp,
@@ -419,17 +425,18 @@ button {
   flex: 0 1 auto;
 }
 .rng {
+  position: relative;
   display: flex;
-  gap: 6px;
 }
 .rng input {
   font: inherit;
   padding: 8px 14px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--paper);
-  color: #14213d;
-  width: 210px;
+  background: var(--field);
+  color: var(--field-ink);
+  width: 190px;
+  padding-right: 44px;
   min-height: 40px;
 }
 .opts {
@@ -457,9 +464,33 @@ button {
   border-radius: 16px;
   box-shadow: 0 12px 32px rgb(var(--shadow) / 0.25);
 }
-.opts .panel label {
-  flex: none;
-  justify-content: space-between;
+.opts .panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.opts .panel > label:not(.chk),
+.dock .adds label.fld {
+  display: grid;
+  grid-template-columns: minmax(7.5em, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.opts .panel label > input:not([type="checkbox"]),
+.opts .panel label > select {
+  width: 100%;
+  min-width: 0;
+}
+.opts .panel .chk input[type="number"] {
+  width: 84px;
+}
+.opts .panel .note.sub {
+  margin: 4px 0 8px;
+}
+@media (max-width: 380px) {
+  .opts .panel > label:not(.chk),
+  .dock .adds label.fld {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
 }
 .tasks {
   display: flex;
@@ -503,6 +534,7 @@ button {
   overflow: hidden;
 }
 .foot {
+  text-wrap: balance;
   margin: 30px 0 0;
   text-align: center;
   color: var(--mute);
@@ -565,8 +597,8 @@ button {
   padding: 10px 14px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
-  color: #14213d;
+  background: var(--field);
+  color: var(--field-ink);
 }
 .mrow {
   display: flex;
@@ -709,10 +741,64 @@ button {
   flex-wrap: wrap;
   margin-top: 14px;
 }
+.fbar {
+  justify-content: space-between;
+}
+.fgroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .fbar #fpos {
   font-weight: 600;
   min-width: 9ch;
   text-align: center;
+}
+/* Icon buttons, with the name shown as a tooltip */
+.btn.ib {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+.ib svg,
+.inbtn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.btn.ib[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--blue-ink);
+}
+.btn.ib.del:hover {
+  color: var(--stamp);
+  border-color: var(--stamp);
+}
+/* The small button inside the page-number and find boxes */
+.inbtn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--field-ink);
+  display: grid;
+  place-items: center;
+}
+.inbtn:hover,
+.inbtn:focus-visible {
+  background: color-mix(in srgb, var(--field-ink) 12%, transparent);
 }
 @media (max-width: 700px) {
   #focus {
@@ -743,10 +829,9 @@ button {
 .adds summary{cursor:pointer;font-weight:600;margin-bottom:8px}
 .dock .adds label.chk{justify-content:flex-start;flex-wrap:wrap;margin-bottom:8px}
 .dock .adds label.chk input#wmtext{flex:1 1 120px}
-.dock .adds label.fld{justify-content:space-between;flex-wrap:nowrap}
-.dock .adds label.fld input{flex:0 1 190px}
+
 .ocrctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ocrctl select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:#14213d}
+.ocrctl select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--field-ink)}
 img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .st.target{outline:3px solid var(--blue);outline-offset:2px}
 #helpview h2.grp{font-size:1.15rem;margin:14px 0 0;color:var(--mute)}
@@ -766,8 +851,8 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
   padding: 8px 10px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
-  color: #14213d;
+  background: var(--field);
+  color: var(--field-ink);
   min-height: 40px;
 }
 .tipbtns {
@@ -847,8 +932,12 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
 .zhint {
   display: flex;
   gap: 12px;
-  margin: -4px 0 10px;
-  min-height: 1.2em;
+  margin-left: 6px;
+  font-size: 0.9rem;
+}
+.zhint:empty,
+.zhint:has(#zhint:empty):has(#ld[hidden]) {
+  display: none;
 }
 .toolpanel {
   display: flex;
@@ -1026,18 +1115,504 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
   padding: 8px 12px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
-  color: #14213d;
+  background: var(--field);
+  color: var(--field-ink);
 }
 .dock .keep {
   font-weight: 500;
   justify-content: flex-start !important;
 }
-.dock .protect input[type="password"] {
-  flex: 0 1 190px;
+.pwmsg {
+  margin: -2px 0 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.pwmsg:empty {
+  display: none;
+}
+.pwmsg.ok {
+  color: #1f7a5a;
+}
+.pwmsg.bad {
+  color: var(--stamp);
+}
+[data-theme="dark"] .pwmsg.ok {
+  color: #5fd3a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pwmsg.ok {
+    color: #5fd3a6;
+  }
 }
 @media (max-width: 700px) {
   .ptools {
     margin-left: 0;
+  }
+}
+
+/* ---- Version 2.2: clearer scope, state and phone layout ---------------- */
+
+/* Quiet buttons: secondary controls that shouldn't compete with page actions */
+.btn.quiet {
+  border-color: transparent;
+}
+.btn.quiet:hover {
+  border-color: transparent;
+}
+#themebtn {
+  width: 40px;
+  height: 40px;
+}
+.btn.danger,
+.btn.primary.danger {
+  background: var(--stamp);
+  border-color: var(--stamp);
+  color: #fff;
+}
+[data-theme="dark"] .btn.danger {
+  color: #1a0a08;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .btn.danger {
+    color: #1a0a08;
+  }
+}
+.btn.del {
+  color: var(--stamp);
+  border-color: currentColor;
+}
+
+/* Start screen: four common jobs, the rest under More */
+.tasks small {
+  font-size: 0.9rem;
+}
+.moretasks {
+  display: contents;
+}
+.moretasks summary {
+  list-style: none;
+}
+.moretasks summary::-webkit-details-marker {
+  display: none;
+}
+.moretasks[open] summary {
+  display: none;
+}
+
+/* Toolbar: on phones, the page-number and find boxes open from Select */
+#selt {
+  display: none;
+}
+@media (max-width: 700px) {
+  #selt {
+    display: inline-block;
+  }
+  .bar .rng {
+    display: none;
+    flex: 1 1 100%;
+  }
+  .bar.picking .rng {
+    display: flex;
+  }
+  .bar .rng input {
+    width: 100%;
+  }
+  .bar.picking #selt {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+/* Selection bar */
+.selbar strong {
+  margin-right: 4px;
+}
+.selacts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.selbar .btn.quiet {
+  padding-inline: 10px;
+}
+
+/* Small segmented buttons (Fit width / Whole page) */
+.seg.sm {
+  border-width: 1.5px;
+  border-color: var(--line);
+}
+.seg.sm button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-weight: 500;
+}
+
+/* Grid cards: the thumbnail is the select button */
+.sheet {
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.card.sel .sheet {
+  border-color: var(--blue);
+}
+.badge {
+  top: auto;
+  bottom: 8px;
+}
+.tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  background: var(--blue);
+  color: var(--blue-ink);
+  box-shadow: 0 2px 6px rgb(var(--shadow) / 0.25);
+}
+.tick svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.card.sel .tick,
+.st.sel .tick {
+  display: grid;
+}
+.meta {
+  justify-content: flex-end;
+  min-height: 32px;
+}
+.meta small {
+  flex: 1 1 auto;
+}
+.acts .del {
+  color: var(--stamp);
+}
+/* Move, copy and blank show when the card is pointed at or focused */
+@media (hover: hover) {
+  .acts .more {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .card:hover .acts .more,
+  .card:focus-within .acts .more {
+    opacity: 1;
+  }
+}
+.fhead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 6px 0 -10px;
+  font-weight: 600;
+  min-width: 0;
+}
+.fhead:first-child {
+  margin-top: 0;
+}
+.fhead span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fhead .link {
+  padding: 2px 4px;
+  font-weight: 500;
+  flex: none;
+}
+
+/* Strip: the open page has a dark outline, selected pages a blue check */
+.st.cur {
+  border-color: var(--ink);
+}
+.st.sel .badge {
+  background: var(--blue);
+}
+.st .badge {
+  top: auto;
+  bottom: 4px;
+}
+.st .tick {
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+}
+.st .tick svg {
+  width: 13px;
+  height: 13px;
+}
+.sfile {
+  flex: none;
+  max-width: 104px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 2px 0;
+  border-top: 1.5px solid var(--line);
+}
+.sfile:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Page actions under the page: going to a page, then changing it */
+.fgroup.edit {
+  gap: 6px;
+}
+.fsep {
+  width: 1.5px;
+  height: 26px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.btn.ib .lbl {
+  display: none;
+}
+@media (max-width: 700px) {
+  /* Pinned above the Save bar, with names under the icons */
+  .fbar {
+    position: sticky;
+    bottom: var(--dockh, 72px);
+    z-index: 4;
+    margin: 10px -18px -18px;
+    padding: 8px 10px 10px;
+    background: var(--desk);
+    border-radius: 0 0 24px 24px;
+    border-top: 1.5px solid var(--line);
+    justify-content: center;
+    row-gap: 8px;
+  }
+  .fgroup.edit {
+    gap: 2px;
+    flex-wrap: nowrap;
+  }
+  .fgroup.edit .btn.ib {
+    width: 44px;
+    height: auto;
+    min-height: 48px;
+    border: 0;
+    border-radius: 10px;
+    gap: 2px;
+    padding: 4px 0;
+    align-content: center;
+  }
+  .fgroup.edit .btn.ib[aria-pressed="true"] {
+    background: var(--blue);
+  }
+  .btn.ib .lbl {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .fsep {
+    margin: 0 1px;
+  }
+}
+
+/* Messages at the bottom, with Undo and a close button */
+#toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 18px;
+  max-width: min(640px, 92vw);
+}
+#toast .tmsg {
+  flex: 1;
+}
+#toast button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  flex: none;
+}
+#toast .tact {
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+}
+#toast .tx {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  opacity: 0.8;
+}
+#toast button:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+#toast .tx svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* Save bar: what was saved last, and Save all beside Save selected */
+.dockinfo {
+  font-size: 0.88rem;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.dockinfo:empty {
+  display: none;
+}
+.dockinfo.done {
+  color: var(--ink);
+  font-weight: 600;
+}
+#optn {
+  font-weight: 500;
+}
+
+/* Help: a panel at the side */
+#helpview {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(460px, 100%);
+  z-index: 25;
+  display: block;
+  overflow: auto;
+  padding: 0 22px 40px;
+  background: var(--bg);
+  border-left: 1.5px solid var(--line);
+  box-shadow: -12px 0 32px rgb(var(--shadow) / 0.18);
+  outline: 0;
+}
+.hhead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 0 10px;
+  background: var(--bg);
+}
+#helpview .hhead h2 {
+  margin: 0;
+  font: 700 1.45rem/1.15 var(--display);
+}
+.hjump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+}
+.hjump a,
+#helpview a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+#helpview h3.grp {
+  font: 700 1.05rem/1.2 var(--display);
+  color: var(--mute);
+  margin: 26px 0 10px;
+}
+#helpview article {
+  background: var(--desk);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  transition: box-shadow 0.3s;
+}
+#helpview article.flash {
+  box-shadow: 0 0 0 3px var(--blue);
+}
+#helpview h4 {
+  font: 700 1rem/1.2 var(--display);
+  margin: 0 0 4px;
+}
+#helpview p {
+  margin: 0;
+  max-width: 65ch;
+}
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.keys dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.keys dd {
+  margin: 0;
+}
+.toolpanel .link {
+  font-weight: 500;
+}
+.link {
+  cursor: pointer;
+  font: inherit;
+  text-underline-offset: 3px;
+}
+#toast {
+  width: max-content;
+  max-width: min(640px, calc(100vw - 24px));
+  bottom: calc(var(--dockh, 72px) + 12px);
+}
+/* In Page view the message sits above the page actions, not on them */
+body:has(#focus:not([hidden])) #toast {
+  bottom: calc(var(--dockh, 72px) + 74px);
+}
+@media (max-width: 700px) {
+  body:has(#focus:not([hidden])) #toast {
+    bottom: calc(var(--dockh, 72px) + 132px);
+  }
+  /* The strip runs sideways, so file names stand on end between pages */
+  .sfile {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-width: none;
+    max-height: 120px;
+    padding: 0 4px;
+    border-top: 0;
+    border-right: 1.5px solid var(--line);
+  }
+  .sfile:first-child {
+    padding: 0 4px;
+  }
+  .selbar {
+    gap: 6px 10px;
+  }
+  .selacts {
+    flex: 1 1 100%;
+    margin-left: 0;
+    gap: 6px;
+  }
+  .selacts .btn {
+    padding: 6px 12px;
+    min-height: 38px;
   }
 }

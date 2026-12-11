@@ -8,7 +8,7 @@
 //   tools/  page tools (crop, sign, redact) and other tools
 //   save/   building and saving the result
 import { state, hooks, render, undo, redo, canUndo, canRedo, snap, clearHistory, resetBlankSource } from "./core/state.js";
-import { $, $$, toast, plural, ask } from "./core/dom.js";
+import { $, $$, toast, plural, ask, fillIcons, undoToast, ICON } from "./core/dom.js";
 import { t } from "./core/text.js";
 import { PDFJS_WORKER } from "./libs.js";
 import { addFiles, ACCEPT_ALL, resetFileInfo } from "./load/add-files.js";
@@ -21,13 +21,13 @@ import { setupPageTools, setTool } from "./tools/page-tools.js";
 import { setupCrop } from "./tools/crop.js";
 import { setupSign } from "./tools/sign.js";
 import { setupRedact } from "./tools/redact.js";
-import { setupSelect } from "./tools/select.js";
+import { setupSelect, selectAll } from "./tools/select.js";
 import { setupOcr, checkScans, ocrBanner } from "./tools/ocr.js";
 import { findBlankPages } from "./tools/blank.js";
 import { openCleanup } from "./tools/cleanup.js";
 import { openInterleave } from "./tools/interleave.js";
 import { openForms, formSources } from "./tools/forms.js";
-import { setupSave, canWebp } from "./save/save.js";
+import { setupSave, canWebp, clearSaved, showDockInfo, resetRedactOk } from "./save/save.js";
 
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
 
@@ -37,8 +37,6 @@ function showWork() {
   $("#drop").hidden = true;
   $("#work").hidden = false;
   $("#dock").hidden = false;
-  $("#helpview").hidden = true;
-  $("#helpbtn").textContent = t("Help");
 }
 
 function showStart() {
@@ -74,10 +72,11 @@ function renderAll() {
   $("#rotsel").disabled = $("#delsel").disabled = !sel;
   $("#selbar").hidden = !sel;
   $("#selct").textContent = t(sel === 1 ? "{n} page selected" : "{n} pages selected", { n: sel });
+  $("#selall").hidden = sel === pages.length;
   $("#undo").hidden = !canUndo();
   $("#redo").hidden = !canRedo();
-  $("#selall").textContent = sel === pages.length ? t("Clear selection") : t("Select all");
   $("#save").disabled = !pages.length;
+  clearSaved();
   syncOptions();
   ocrBanner();
 }
@@ -98,8 +97,11 @@ function syncOptions() {
   show("adds", pdf);
   show("bm", pdf);
   show("protect", pdf);
+  // A selection never quietly shrinks what is saved: Save all stays beside it.
+  $("#saveall").hidden = !sel || sel === state.pages.length;
+  $("#saveall").textContent = t("Save all {n}", { n: state.pages.length });
   const what = sel ? t("Save {n} selected", { n: sel }) : t("Save all {n}", { n });
-  $("#save").textContent =
+  let label =
     f === "pdf"
       ? what
       : images
@@ -109,11 +111,38 @@ function syncOptions() {
           : f === "each"
             ? t("Save {n} as separate PDFs", { n })
             : t("Save as PDFs of {k} pages", { k: parseInt($("#chunk").value) || 1 });
+  if (pdf && $("#pwset").value) label += " · " + t("locked");
+  $("#save").textContent = label;
+  // How many settings are on, so none is forgotten.
+  const on = [
+    pdf && $("#cmp").value !== "off",
+    pdf && !!$("#pwset").value,
+    pdf && $("#pnum").checked,
+    pdf && $("#wm").checked,
+    pdf && $("#persheet").value !== "1",
+    pdf && $("#psize").value !== "keep",
+    pdf && $("#strip-meta").checked,
+    pdf && $("#bmarks").value !== "keep",
+  ].filter(Boolean).length;
+  $("#optn").textContent = on ? " · " + t("{n} on", { n: on }) : "";
+  showDockInfo();
+}
+
+// The file name starts from the first file added, until it is changed.
+function autoName() {
+  const input = $("#name");
+  if (input.dataset.edited) return;
+  const files = new Set(state.pages.filter((p) => state.sources[p.src].type !== "blank").map((p) => p.src));
+  if (!files.size) return;
+  const first = state.sources[state.pages.find((p) => state.sources[p.src].type !== "blank").src].name,
+    base = first.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "-").trim() || "pahina-output";
+  input.value = base + (files.size > 1 ? "-merged" : "-edited");
 }
 
 // ---- After files are added
 
 function afterAdd() {
+  autoName();
   checkScans();
   if (pendingTool && state.pages.length) setTool(pendingTool);
   pendingTool = null;
@@ -123,16 +152,15 @@ function afterAdd() {
 // ---- Starting point buttons ("Merge files", "Compress" …)
 
 const TASKS = {
-  merge: { tip: "Add your files in the order you want, drag pages to adjust, then Save." },
   split: {
-    tip: "Type the pages you want, like 1-3, 5, 8-10, press Select, then Save to keep only those.",
+    tip: "Type the pages you want, like 1-3, 5, 8-10, press Enter, then Save to keep only those.",
     focus: "#range",
   },
   compress: {
     tip: "Compression is on (Balanced). Save to get the smaller file. Change the level under Options.",
     cmp: "bal",
   },
-  reorder: { tip: "Drag pages to reorder them in Grid view. Page view has Move earlier and Move later.", view: "grid" },
+  reorder: { tip: "Drag pages to reorder them, or use the move buttons on each page.", view: "grid" },
   photos: { tip: "Each photo becomes a page. Choose the page size under Options.", accept: "image/*,.heic,.heif" },
   images: {
     tip: "Saving as PNG. Pick pages to save only those, or save them all. Many pages download as one ZIP. Switch to JPG or High resolution under Options.",
@@ -170,8 +198,12 @@ function setTheme(name, save) {
   const root = document.documentElement;
   if (name === "auto") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", name);
-  $("#themebtn").textContent = t("Theme: " + name.charAt(0).toUpperCase() + name.slice(1));
-  $("#themebtn").dataset.theme = name;
+  const label = t("Theme: " + name.charAt(0).toUpperCase() + name.slice(1)),
+    b = $("#themebtn");
+  b.innerHTML = ICON[{ auto: "auto", light: "sun", dark: "moon" }[name]];
+  b.title = label;
+  b.setAttribute("aria-label", label + ". " + t("Press to change."));
+  b.dataset.theme = name;
   if (save)
     try {
       if (name === "auto") localStorage.removeItem("pahina-theme");
@@ -186,6 +218,8 @@ async function startOver() {
     t("Start over?"),
     t("This removes all pages from Pahina and clears the saved copy on this device. Your original files aren’t touched."),
     "Start over",
+    "Cancel",
+    { danger: true },
   );
   if (!ok) return;
   setTool(null);
@@ -201,6 +235,10 @@ async function startOver() {
   clearHistory();
   $("#tip").hidden = $("#formbar").hidden = $("#ocrbar").hidden = true;
   ["#mtitle", "#mauthor", "#msubject", "#mkeys", "#pwset", "#pwset2"].forEach((s) => ($(s).value = ""));
+  $("#name").value = "pahina-output";
+  delete $("#name").dataset.edited;
+  $("#pwmsg").textContent = "";
+  resetRedactOk();
   await forget();
   render();
 }
@@ -229,6 +267,7 @@ function setupInstall() {
 // ---- Wiring
 
 function setup() {
+  fillIcons();
   hooks.render = renderAll;
   hooks.showWork = showWork;
   hooks.afterAdd = afterAdd;
@@ -243,16 +282,31 @@ function setup() {
     setTheme(THEMES[(THEMES.indexOf(now) + 1) % 3], true);
   };
 
-  $("#helpbtn").onclick = () => {
-    const open = $("#helpview").hidden;
-    const has = state.pages.length > 0;
-    $("#helpview").hidden = !open;
-    $("#drop").hidden = open || has;
-    $("#work").hidden = open || !has;
-    $("#dock").hidden = open || !has;
-    $("#helpbtn").textContent = open ? t("Back") : t("Help");
-    window.scrollTo(0, 0);
+  // Help opens at the side, so the pages stay where they were.
+  const help = $("#helpview");
+  const showHelp = (open, at) => {
+    help.hidden = !open;
+    $("#helpbtn").setAttribute("aria-expanded", open);
+    document.body.classList.toggle("helping", open);
+    if (!open) return $("#helpbtn").focus();
+    const target = at && document.getElementById(at);
+    if (target) {
+      help.scrollTop = target.offsetTop - help.querySelector(".hhead").offsetHeight - 8;
+      target.classList.add("flash");
+      setTimeout(() => target.classList.remove("flash"), 1600);
+    } else help.scrollTop = 0;
+    help.focus({ preventScroll: true });
   };
+  $("#helpbtn").onclick = () => showHelp(help.hidden);
+  $("#helpx").onclick = () => showHelp(false);
+  $$("[data-help]").forEach((b) => (b.onclick = () => showHelp(true, b.dataset.help)));
+  help.addEventListener("click", (e) => {
+    const a = e.target.closest(".hjump a");
+    if (!a) return;
+    e.preventDefault();
+    const target = document.getElementById(a.getAttribute("href").slice(1));
+    help.scrollTop = target.offsetTop - help.querySelector(".hhead").offsetHeight - 8;
+  });
 
   if (!canWebp) $('#fmt option[value="webp"]').remove();
 
@@ -335,12 +389,39 @@ function setup() {
     state.pages.forEach((p) => p.sel && (p.rot = (p.rot + 90) % 360));
     render();
   };
-  $("#delsel").onclick = () => {
+  const removeSelected = () => {
     const n = state.pages.filter((p) => p.sel).length;
+    if (!n) return;
     snap();
     state.pages = state.pages.filter((p) => !p.sel);
     render();
-    toast(t(n === 1 ? "1 page removed. Press Ctrl+Z to undo." : "{n} pages removed. Press Ctrl+Z to undo.", { n }));
+    undoToast(t(n === 1 ? "1 page removed." : "{n} pages removed.", { n }));
+  };
+  $("#delsel").onclick = removeSelected;
+
+  // Esc closes Help or clears the selection; Delete removes selected pages.
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || document.querySelector(".modal:not([hidden])")) return;
+    if (e.key === "Escape") {
+      if (!help.hidden) return showHelp(false);
+      if (menu.open) return (menu.open = false);
+      if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (!state.tool && state.pages.some((p) => p.sel)) selectAll(false);
+      return;
+    }
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || state.tool) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!state.pages.some((p) => p.sel)) return;
+      e.preventDefault();
+      removeSelected();
+    }
+  });
+
+  // On a phone the page-number and find boxes open from one Select button.
+  $("#selt").onclick = () => {
+    const open = document.querySelector(".bar").classList.toggle("picking");
+    $("#selt").setAttribute("aria-expanded", open);
+    if (open) $("#range").focus();
   };
 
   // Undo and redo
@@ -376,6 +457,7 @@ function setup() {
   $("#cleanup").onclick = runFromMenu(openCleanup);
   $("#fillform").onclick = runFromMenu(openForms);
   $("#startover").onclick = runFromMenu(startOver);
+  $("#selall2").addEventListener("click", () => (menu.open = false));
   document.addEventListener("click", (e) => {
     if (menu.open && !menu.contains(e.target)) menu.open = false;
   });
@@ -401,6 +483,9 @@ function setup() {
 
   // Options that change other options
   $("#fmt").onchange = $("#cmp").onchange = $("#chunk").oninput = syncOptions;
+  $(".opts .panel").addEventListener("change", syncOptions);
+  $(".opts .panel").addEventListener("input", syncOptions);
+  $("#name").addEventListener("input", () => ($("#name").dataset.edited = "1"));
 
   setupInstall();
   setupOpenWith();

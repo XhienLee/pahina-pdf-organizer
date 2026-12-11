@@ -2,14 +2,15 @@
 // Handles zoom, the invisible text layer used for selecting and copying
 // text, and the overlay where the page tools (crop, sign, redact) work.
 import { state, snap, render, blankPage, pageKey } from "../core/state.js";
-import { $, toast } from "../core/dom.js";
+import { $, undoToast, ICON } from "../core/dom.js";
 import { t } from "../core/text.js";
 import { drawPage } from "./render-page.js";
 import { paintOverlay } from "./overlay.js";
-import { fitSize, pageThumb, moveTo, duplicateAt, setDragId, getDragId } from "./grid.js";
+import { fitSize, pageThumb, moveTo, duplicateAt, setDragId, getDragId, fileGroups } from "./grid.js";
 import { touchType } from "./touch.js";
 
 let zoom = 1,
+  fitMode = "width", // "width", "whole", or "" after zooming by hand
   ticket = 0, // increases each time the shown page changes
   shownId = null,
   textLayerKey = "",
@@ -55,15 +56,25 @@ function sizeStage() {
     bar = dock && !dock.hidden ? dock.offsetHeight : 0,
     nav = document.querySelector(".fbar"),
     below = nav ? nav.offsetHeight + 16 : 0, // the Previous / Next row under the page
-    h = Math.max(420, Math.round(window.innerHeight - top - bar - below - 16)) + "px";
-  if (stage.style.height !== h) stage.style.height = $("#strip").style.maxHeight = h;
+    phone = window.innerWidth <= 700,
+    h = Math.max(phone ? 320 : 280, Math.round(window.innerHeight - top - bar - below - 16)) + "px";
+  document.documentElement.style.setProperty("--dockh", bar + "px");
+  if (stage.style.height === h) return false;
+  stage.style.height = h;
+  $("#strip").style.maxHeight = phone ? "" : h;
+  return true;
 }
 
 // Sizes the page box for the current zoom and rotation.
 function layoutBig(p) {
   sizeStage();
-  zoom = Math.max(minZoom(p), Math.min(5, zoom));
+  const least = minZoom(p);
+  if (fitMode === "width") zoom = 1;
+  else if (fitMode === "whole") zoom = least;
+  zoom = Math.max(least, Math.min(5, zoom));
   $("#zpct").textContent = Math.round(zoom * 100) + "%";
+  $("#zfit").setAttribute("aria-pressed", Math.abs(zoom - 1) < 0.01);
+  $("#zwhole").setAttribute("aria-pressed", Math.abs(zoom - least) < 0.01);
   const stage = $("#stage"),
     d = fitWidth(p, stage),
     w = d.w * zoom,
@@ -96,7 +107,14 @@ const needsSharp = (p) => shownPx(p) > BIG_PX * 1.1;
 const bestPicture = (p) =>
   needsSharp(p) && sharp.id === p.id && sharp.url ? sharp.url : p.big || p.thumb;
 
-export function setZoom(z) {
+// Shows the whole page at once (used by the page tools, so a crop or a
+// redaction box can reach every corner).
+export function wholePage() {
+  if (currentPage()) setZoom(minZoom(currentPage()), "whole");
+}
+
+export function setZoom(z, mode = "") {
+  fitMode = mode;
   const p = currentPage(),
     stage = $("#stage"),
     hold = $("#hold");
@@ -253,13 +271,7 @@ async function buildTextLayer(p, myTicket) {
   if (myTicket !== ticket) return;
   if (frag) tl.appendChild(frag);
   textLayerKey = layerKey;
-  hint.textContent = kind
-    ? t("Drag over the page to select text, then copy.")
-    : state.scanned[key]
-      ? t("Scanned page. Run OCR to select its text.")
-      : src.type === "blank"
-        ? ""
-        : t("No text on this page.");
+  hint.textContent = !kind && state.scanned[key] ? t("Scanned page. Run OCR to select its text.") : "";
 }
 
 export function refreshTextLayer() {
@@ -273,16 +285,33 @@ export function renderPageView() {
   const n = state.pages.length;
   if (state.cur >= n) state.cur = n - 1;
   if (state.cur < 0) state.cur = 0;
-  const strip = $("#strip");
+  const strip = $("#strip"),
+    starts = fileGroups();
   strip.textContent = "";
   state.pages.forEach((p, i) => {
+    if (starts[i] >= 0) {
+      // Where each file starts.
+      const name = state.sources[starts[i]].name,
+        f = document.createElement("div");
+      f.className = "sfile";
+      f.title = name;
+      f.setAttribute("aria-hidden", "true");
+      f.textContent = name;
+      strip.appendChild(f);
+    }
     const b = document.createElement("button");
     b.className = "st" + (i === state.cur ? " cur" : "") + (p.sel ? " sel" : "");
     b.dataset.i = i;
     b.dataset.id = p.id;
     b.draggable = true;
-    b.setAttribute("aria-label", t("Open page {n}", { n: i + 1 }));
-    b.innerHTML = '<span class="badge">' + (i + 1) + "</span>";
+    if (i === state.cur) b.setAttribute("aria-current", "page");
+    b.setAttribute(
+      "aria-label",
+      t(p.sel ? "Open page {n} (selected)" : "Open page {n}", { n: i + 1 }) +
+        (starts[i] >= 0 ? ", " + state.sources[starts[i]].name : ""),
+    );
+    b.innerHTML =
+      '<span class="badge">' + (i + 1) + '</span><span class="tick" aria-hidden="true">' + ICON.check + "</span>";
     b.appendChild(pageThumb(p, 92, 110));
     strip.appendChild(b);
   });
@@ -302,8 +331,10 @@ export function renderPageView() {
   $("#fpos").textContent = t("Page {n} of {total}", { n: state.cur + 1, total: n });
   $("#fprev").disabled = $("#fl").disabled = state.cur === 0;
   $("#fnext").disabled = $("#fr").disabled = state.cur === n - 1;
-  $("#fsel").textContent = p.sel ? t("Selected") : t("Select");
   $("#fsel").setAttribute("aria-pressed", p.sel);
+  $("#fsel").title = p.sel ? t("Selected - press to unselect") : t("Select this page");
+  $("#fsel").setAttribute("aria-label", $("#fsel").title);
+  keepInStrip(strip.querySelector(".st.cur"));
   $("#ld").hidden = true;
   if (!p.big && state.sources[p.src].type !== "blank") {
     $("#ld").hidden = false;
@@ -320,6 +351,18 @@ export function renderPageView() {
   }
 }
 
+// Scrolls the strip (only the strip, never the page) so the open page shows.
+function keepInStrip(el) {
+  const strip = $("#strip");
+  if (!el || strip.matches(":hover")) return;
+  const s = strip.getBoundingClientRect(),
+    r = el.getBoundingClientRect();
+  if (r.top < s.top) strip.scrollTop -= s.top - r.top + 4;
+  else if (r.bottom > s.bottom) strip.scrollTop += r.bottom - s.bottom + 4;
+  if (r.left < s.left) strip.scrollLeft -= s.left - r.left + 4;
+  else if (r.right > s.right) strip.scrollLeft += r.right - s.right + 4;
+}
+
 export function openPage(i) {
   state.cur = i;
   renderPageView();
@@ -329,7 +372,14 @@ export function setupPageView() {
   const strip = $("#strip");
   strip.addEventListener("click", (e) => {
     const b = e.target.closest(".st");
-    if (b) openPage(+b.dataset.i);
+    if (!b) return;
+    // Shift-click selects every page from the open one to this one.
+    if (e.shiftKey) {
+      const [a, z] = [state.cur, +b.dataset.i].sort((x, y) => x - y);
+      for (let k = a; k <= z; k++) state.pages[k].sel = true;
+      state.cur = +b.dataset.i;
+      render();
+    } else openPage(+b.dataset.i);
   });
   strip.addEventListener("dragstart", (e) => {
     if (touchType() === "touch") return e.preventDefault();
@@ -366,20 +416,15 @@ export function setupPageView() {
 
   $("#fprev").onclick = () => state.cur > 0 && openPage(state.cur - 1);
   $("#fnext").onclick = () => state.cur < state.pages.length - 1 && openPage(state.cur + 1);
-  $("#fl").onclick = () => {
-    if (state.cur > 0) {
-      moveTo(state.cur, state.cur - 1);
-      state.cur--;
-      render();
-    }
+  const move = (step) => {
+    const to = state.cur + step;
+    if (to < 0 || to >= state.pages.length) return;
+    const from = state.cur;
+    state.cur = to;
+    moveTo(from, to);
   };
-  $("#fr").onclick = () => {
-    if (state.cur < state.pages.length - 1) {
-      moveTo(state.cur, state.cur + 1);
-      state.cur++;
-      render();
-    }
-  };
+  $("#fl").onclick = () => move(-1);
+  $("#fr").onclick = () => move(1);
   $("#frot").onclick = () => {
     snap();
     currentPage().rot = (currentPage().rot + 90) % 360;
@@ -402,15 +447,17 @@ export function setupPageView() {
     render();
   };
   $("#fdel").onclick = () => {
+    const n = state.cur + 1;
     snap();
     state.pages.splice(state.cur, 1);
     render();
-    toast(t("Page removed. Press Ctrl+Z to undo."));
+    undoToast(t("Page {n} removed.", { n }));
   };
 
   $("#zin").onclick = () => setZoom(zoom * 1.25);
   $("#zout").onclick = () => setZoom(zoom / 1.25);
-  $("#zfit").onclick = () => setZoom(1);
+  $("#zfit").onclick = () => setZoom(1, "width");
+  $("#zwhole").onclick = wholePage;
   $("#stage").addEventListener(
     "wheel",
     (e) => {
@@ -446,17 +493,40 @@ export function setupPageView() {
       return;
     }
     if (ctrl || state.tool) return;
+    if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault(); // Alt+Left is also the browser's Back
+      if (!e.target.closest || !e.target.closest("#grid")) move(e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (e.altKey) return;
     if (e.key === "ArrowLeft" && state.cur > 0) openPage(state.cur - 1);
     else if (e.key === "ArrowRight" && state.cur < state.pages.length - 1) openPage(state.cur + 1);
     else if (e.key === "+" || e.key === "=") setZoom(zoom * 1.25);
     else if (e.key === "-" || e.key === "_") setZoom(zoom / 1.25);
-    else if (e.key === "0") setZoom(1);
+    else if (e.key === "0") setZoom(1, "width");
   });
-  window.addEventListener("resize", () => {
-    if (state.view === "focus" && currentPage()) {
+  const relayout = () => {
+    if (state.view === "focus" && currentPage() && !$("#focus").hidden) {
       layoutBig(currentPage());
       refreshOverlay();
       sharpen();
     }
-  });
+  };
+  window.addEventListener("resize", relayout);
+  // When a bar above the page opens or closes (the selection bar, a tool's
+  // options, a tip), the view box is resized so it still ends above Save.
+  if (window.ResizeObserver) {
+    let queued = false;
+    const ro = new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        // Only redraw when the view box really changed size.
+        if (state.view === "focus" && currentPage() && !$("#focus").hidden && sizeStage()) relayout();
+      });
+    });
+    ["#selbar", ".bar", ".zbar", "#tip", "#formbar", "#ocrbar", "#dock", "#prog"].forEach((s) => $(s) && ro.observe($(s)));
+    document.querySelectorAll(".toolpanel").forEach((el) => ro.observe(el));
+  }
 }

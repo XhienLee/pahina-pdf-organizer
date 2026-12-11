@@ -144,8 +144,8 @@ test.describe("arranging pages", () => {
     await add(page, [pdf("a.pdf", await textPdf(3))], 3);
     await setOption(page, "#fmt", "each");
     const file = await save(page);
-    expect(file.name).toBe("pahina-output.zip");
-    const entries = (file.bytes.toString("latin1").match(/pahina-output-\d\.pdf/g) || []).length;
+    expect(file.name).toBe("a-edited.zip");
+    const entries = (file.bytes.toString("latin1").match(/a-edited-\d\.pdf/g) || []).length;
     expect(entries).toBe(6); // each name appears twice in a ZIP
   });
 
@@ -168,6 +168,59 @@ test.describe("arranging pages", () => {
       "Front 3",
       "Back 1",
     ]);
+  });
+
+  test("a selection never hides Save all, and Esc clears it", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(4))], 4);
+    await page.click("#fsel");
+    await expect(page.locator("#save")).toHaveText("Save 1 selected");
+    await expect(page.locator("#saveall")).toHaveText("Save all 4");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#saveall")]);
+    expect((await inspect(page, fs.readFileSync(await dl.path()))).numPages).toBe(4);
+    await expect(page.locator("#dockinfo")).toContainText("Saved a-edited.pdf");
+    await page.click("#selclear");
+    await expect(page.locator("#selbar")).toBeHidden();
+    await page.click("#fsel");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#selbar")).toBeHidden();
+    await expect(page.locator("#saveall")).toBeHidden();
+  });
+
+  test("moving a page says where it went and can be undone", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(3))], 3);
+    await page.click("#fr");
+    await expect(page.locator("#toast .tmsg")).toHaveText("Moved page 1 to position 2.");
+    await expect(page.locator("#fpos")).toHaveText("Page 2 of 3");
+    await page.click("#toast .tact");
+    const out = await inspect(page, (await save(page)).bytes);
+    expect(out.pages[0].text).toContain("Page 1");
+  });
+
+  test("Find with no match keeps the selection", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("a.pdf", await textPdf(3))], 3);
+    await page.fill("#range", "2");
+    await page.press("#range", "Enter");
+    await page.fill("#find", "zebra");
+    await page.press("#find", "Enter");
+    await expect(page.locator("#toast .tmsg")).toContainText("No pages contain “zebra”.");
+    await expect(page.locator("#selct")).toHaveText("1 page selected");
+  });
+
+  test("several files open in Grid with a merged file name", async ({ page }) => {
+    await open(page);
+    await add(page, [pdf("Report.pdf", await textPdf(2)), pdf("b.pdf", await textPdf(2))], 4);
+    await expect(page.locator("#grid")).toBeVisible();
+    await expect(page.locator("#grid .fhead")).toHaveCount(2);
+    await expect(page.locator("#name")).toHaveValue("Report-merged");
+    // Shift-click selects a range; Delete removes it.
+    await page.click('#grid .card >> nth=0 >> .sheet');
+    await page.click('#grid .card >> nth=2 >> .sheet', { modifiers: ["Shift"] });
+    await expect(page.locator("#selct")).toHaveText("3 pages selected");
+    await page.keyboard.press("Delete");
+    await expect(page.locator("#count")).toHaveText("1 page");
   });
 
   test("finds the blank page", async ({ page }) => {
@@ -264,7 +317,16 @@ test.describe("page tools", () => {
     // "Secret number" sits about 19% down the page.
     await dragOnPage(page, 0.08, 0.16, 0.7, 0.21);
     await expect(page.locator("#ov .rbox")).toHaveCount(1);
-    const out = await inspect(page, (await save(page)).bytes);
+    // Saving asks first, because redacted pages become pictures.
+    const [dl] = await Promise.all([
+      page.waitForEvent("download"),
+      (async () => {
+        await page.click("#save");
+        await expect(page.locator("#askt")).toHaveText("Save redacted pages?");
+        await page.click("#askyes");
+      })(),
+    ]);
+    const out = await inspect(page, fs.readFileSync(await dl.path()));
     expect(out.pages[0].text).not.toContain("Secret");
     expect(out.pages[0].images).toBe(1); // saved as a picture
     expect(out.pages[1].text).toContain("Secret number 48152"); // other page untouched
@@ -389,7 +451,7 @@ test.describe("saving", () => {
     await add(page, [pdf("a.pdf", await textPdf(1))], 1);
     await setOption(page, "#fmt", "webp");
     const file = await save(page);
-    expect(file.name).toBe("pahina-output.webp");
+    expect(file.name).toBe("a-edited.webp");
     expect(file.bytes.subarray(8, 12).toString()).toBe("WEBP");
   });
 });

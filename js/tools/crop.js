@@ -2,7 +2,7 @@
 // saved PDF just shows less of the page (its "crop box"), so text stays
 // sharp and selectable.
 import { state, snap, render } from "../core/state.js";
-import { $, toast, setProgress, plural } from "../core/dom.js";
+import { $, toast, setProgress, plural, undoToast } from "../core/dom.js";
 import { t } from "../core/text.js";
 import { run } from "../core/worker.js";
 import { pagePixels } from "../view/render-page.js";
@@ -17,7 +17,7 @@ function applyCrop(box) {
   snap();
   list.forEach((p) => (p.crop = Object.assign({}, box)));
   render();
-  toast(t("Cropped {pages}. Undo with Ctrl+Z.", { pages: plural(list.length, "page", "pages") }));
+  undoToast(t("Cropped {pages}.", { pages: plural(list.length, "page", "pages") }));
 }
 
 // Finds the content on each page and crops away empty margins and dark

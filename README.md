@@ -36,22 +36,32 @@ Your original files are never changed. Pahina makes a new file.
 ## Common jobs
 
 **Merge PDFs.** Add all the files (together or one after another with **Add
-files**). Drag pages into the order you want, then **Save all**. Each file's
+files**). Several files open in Grid, grouped by file. Drag pages into the
+order you want, then **Save all**. The file is named after your first file, plus
+`-merged`; change it under **Options**. Each file's
 bookmarks are kept, one bookmark per file is added, and links between pages
 keep working.
 
 **Extract or split pages.** Type the pages you want in the box, for example
-`1-3, 5, 8-10`, and press **Select**. Then press **Save N selected**.
+`1-3, 5, 8-10`, and press Enter. Then press **Save N selected**. **Save all**
+stays beside it, so a selection never quietly leaves pages out.
 
 **Remove pages.** Press the bin icon on a page, or select several pages and press
-**Remove selected**. Mistake? Press Ctrl+Z (Cmd+Z on a Mac).
+**Remove** in the blue selection bar (or the Delete key). Mistake? Press **Undo**
+in the message, or Ctrl+Z (Cmd+Z on a Mac).
 
 **Reorder pages.** Drag a page with the mouse. On a touch screen, press and hold
-a page for half a second until it lifts, then drag. You can also use the arrow
-buttons, or **More tools > Reverse order**.
+a page for half a second until it lifts, then drag. You can also use the move
+buttons (an arrow against a line, so they don't look like Previous and Next),
+Alt+Left and Alt+Right, or **More tools > Reverse order**. A message says where
+the page went, with an Undo button.
 
 **Rotate pages.** Press the rotate icon on a page, or select several and press
-**Rotate selected**. Each press turns 90°.
+**Rotate** in the selection bar. Each press turns 90°.
+
+**Select pages.** Click pages in Grid (Shift-click for a range), press the check
+button in Page view, type numbers in the Pages box, or use **Select this file**
+above a file's pages. The selection bar has **Select all** and **Clear** (or Esc).
 
 **Photos to PDF.** Add your photos. Each becomes a page. Under **Options**,
 *Page size for photos* keeps each photo's own shape (default) or fits it to A4,
@@ -66,20 +76,21 @@ Images (JPG) or Images (WebP). Several pages download as one ZIP.
 
 ## Page tools
 
-Open a page in Page view and pick a tool from **Page tools**. Press **Done** when
-you're finished. Undo works for all of them.
+Open a page in Page view and pick a tool from **Page tools**. The page switches to
+**Whole page** so you can reach every corner. Press **Done** when you're
+finished. Undo works for all of them.
 
 **Crop.** Drag a box around the part to keep, for this page, the selected pages
 or all pages. **Trim edges automatically** removes empty margins and dark scanner
 edges. Text stays sharp and selectable.
 
-**Sign and fill.** Choose Text, Date, ✔ Check or Signature, then click on the
+**Sign and fill.** Choose Text, Date, Check or Signature, then click on the
 page. Draw a signature, type your name, or upload a photo of it. Drag items to
 move them, drag the corner to resize, double-click text to change it, press
 Delete to remove one. Your signature is not stored anywhere.
 
-**Redact.** Drag over anything private. When you save, those pages become
-pictures with the black boxes burned in, so the hidden text is gone for good.
+**Redact.** Drag over anything private. When you save, Pahina asks you to confirm,
+then those pages become pictures with the black boxes burned in, so the hidden text is gone for good.
 Check the result before you share it.
 
 ## More tools
@@ -101,13 +112,16 @@ them. Choose a language (English, Filipino, Auto-detect, or English + Filipino)
 and press Start. Saved PDFs keep the page image with invisible text on top. The
 first run downloads the OCR engine and language data. OCR may contain mistakes.
 
-**Find text in pages.** Type a word and press Find to select every page that
-contains it.
+**Find text in pages.** Type a word in the Find box and press Enter to select
+every page that contains it. If nothing matches, your selection stays as it was.
 
 ## Saving options
 
 **Add a password.** Under **Options**, open *Protect with a password* and type it
-twice. The PDF is locked with AES-256. Pahina can't recover a forgotten password.
+twice; Pahina tells you right away if they match, and **Show password** lets you
+check. Save then reads **Save all N · locked**, and **Options** shows how many
+settings are on. The PDF is locked with AES-256. Pahina can't recover a
+forgotten password.
 
 **Open a password-protected PDF.** Enter the password when asked. Its pages are
 saved as images, so their text can't be selected. Add a new password if you want
@@ -135,8 +149,8 @@ press Start over when you're done.
 
 ## Theme
 
-Press **Theme** at the top to switch between Auto (follows your device), Light
-and Dark. Pahina remembers your choice on this device.
+Press the round theme button at the top to switch between Auto (follows your
+device), Light and Dark. Pahina remembers your choice on this device.
 
 ## Shortcuts
 
@@ -145,8 +159,11 @@ and Dark. Pahina remembers your choice on this device.
 | Ctrl+Z (Cmd+Z) | Undo |
 | Ctrl+Y or Ctrl+Shift+Z (Cmd on Mac) | Redo |
 | Left / Right arrow | Previous / next page (Page view) |
-| + / - / 0 | Zoom in / out / back to full width (Page view) |
-| Delete | Remove the chosen signature or text item |
+| Alt+Left / Alt+Right | Move the page earlier / later |
+| Shift-click | Select every page in between (Grid) |
+| Delete | Remove the selected pages, or the chosen signature or text item |
+| Esc | Clear the selection, close a page tool or Help |
+| + / - / 0 | Zoom in / out / fit width (Page view) |
 
 Undo covers up to 50 steps. Adding files can't be undone: remove their pages instead.
 
