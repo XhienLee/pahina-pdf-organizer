@@ -12,7 +12,7 @@
 import { state, render } from "../core/state.js";
 import { $, $$ } from "../core/dom.js";
 import { pointOnPage } from "../view/overlay.js";
-import { currentPage, setExtraPainter, refreshOverlay, pickPage, lockCurrent, viewRect } from "../view/page-view.js";
+import { currentPage, setExtraPainter, refreshOverlay, pickPage, lockCurrent, viewRect, holdFit } from "../view/page-view.js";
 
 const tools = {};
 let pressed = false;
@@ -28,6 +28,7 @@ export function setTool(name) {
   const tool = state.tool && tools[state.tool];
   $$("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === state.tool));
   Object.keys(tools).forEach((k) => ($("#" + tools[k].panel).hidden = k !== state.tool));
+  holdFit(!!tool);
   $("#pages").classList.toggle("tooling", !!tool);
   $("#pages").dataset.tool = state.tool || "";
   setExtraPainter(tool && tool.paint ? tool.paint : null);

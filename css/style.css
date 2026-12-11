@@ -677,7 +677,12 @@ button {
   top: 0;
   z-index: 4;
   background: var(--desk);
-  padding: 2px 0 0;
+  padding: 10px 0 2px;
+  box-shadow: 0 10px 12px -10px rgb(var(--shadow) / 0.35);
+}
+/* Notes stay out of the pinned bar so it does not grow; Help has the same advice */
+.ptop .toolpanel .note {
+  display: none;
 }
 .ptop .zbar {
   margin-bottom: 8px;

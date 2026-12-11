@@ -152,6 +152,9 @@ function afterAdd() {
 // ---- Starting point buttons ("Merge files", "Compress" …)
 
 const TASKS = {
+  merge: {
+    tip: "Choose two or more files. They join in the order you pick; drag pages to reorder, then Save.",
+  },
   split: {
     tip: "Type the pages you want, like 1-3, 5, 8-10, press Enter, then Save to keep only those.",
     focus: "#range",
@@ -167,6 +170,13 @@ const TASKS = {
     fmt: "png",
   },
   sign: { tip: "Open the page to sign, press Sign and fill, then click on the page.", tool: "sign" },
+  crop: { tip: "Drag a box around the part of the page to keep.", tool: "crop" },
+  redact: { tip: "Drag over anything to black it out. Saved pages become pictures.", tool: "redact" },
+  text: { tip: "Saving as a text file. Scanned pages need OCR first (More tools).", fmt: "txt" },
+  each: { tip: "Saving one PDF per page, in a ZIP.", fmt: "each" },
+  resize: { tip: "Every page will be resized to A4 when you save. Change it under Options.", psize: "a4" },
+  numbers: { tip: "Page numbers are on. Change where they go under Options.", pnum: true, options: true },
+  protect: { tip: "Type a password under Options, then Save.", options: "#pwset" },
 };
 let task = null,
   pendingTool = null;
@@ -179,9 +189,20 @@ function showTaskTip() {
   $("#tip").hidden = false;
   if (tk.cmp) $("#cmp").value = tk.cmp;
   if (tk.fmt) $("#fmt").value = tk.fmt;
+  if (tk.psize) $("#psize").value = tk.psize;
+  if (tk.pnum) {
+    $("#pnum").checked = true;
+    $("#pnum").dispatchEvent(new Event("change", { bubbles: true }));
+  }
   if (tk.view) state.view = tk.view;
   render();
   if (tk.focus) $(tk.focus).focus();
+  if (tk.options) {
+    // Opens the Options panel so the setting can be seen.
+    $(".opts").open = true;
+    $$(".opts details").forEach((d) => (d.open = true));
+    if (typeof tk.options === "string") $(tk.options).focus();
+  }
   pendingTool = tk.tool || null;
 }
 

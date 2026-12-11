@@ -73,14 +73,22 @@
           <button class="btn primary" id="pick">Choose files</button>
           <div class="tasks">
             <small>Or start with a job</small>
+            <button class="btn" data-task="merge">Merge files</button>
             <button class="btn" data-task="split">Split or extract</button>
             <button class="btn" data-task="compress">Compress</button>
             <button class="btn" data-task="sign">Sign a PDF</button>
             <button class="btn" data-task="photos">Photos to PDF</button>
+            <button class="btn" data-task="images">PDF to images</button>
             <details class="moretasks">
               <summary class="btn quiet">More</summary>
               <button class="btn" data-task="reorder">Reorder pages</button>
-              <button class="btn" data-task="images">PDF to images</button>
+              <button class="btn" data-task="text">Extract text</button>
+              <button class="btn" data-task="each">One PDF per page</button>
+              <button class="btn" data-task="crop">Crop pages</button>
+              <button class="btn" data-task="redact">Redact</button>
+              <button class="btn" data-task="resize">Resize to A4</button>
+              <button class="btn" data-task="numbers">Add page numbers</button>
+              <button class="btn" data-task="protect">Password-protect</button>
             </details>
           </div>
         </div>
@@ -181,8 +189,8 @@
               ><span id="zpct">100%</span
               ><button class="btn quiet" id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button>
               <span class="seg sm" role="group" aria-label="Fit">
-                <button id="zfit" aria-pressed="true" title="Fit width (0)">Fit width</button
-                ><button id="zwhole" aria-pressed="false">Whole page</button>
+                <button id="zfit" aria-pressed="false" title="Fit width (0)">Fit width</button
+                ><button id="zwhole" aria-pressed="true">Whole page</button>
               </span>
               <span class="zhint"><span id="zhint" class="note"></span
                 ><span id="ld" hidden>Sharpening…</span></span>

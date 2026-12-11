@@ -4,7 +4,7 @@
 // When you change any file of the app, raise VERSION so visitors get the
 // new copy. When you add a file under js/, add it to APP_FILES too.
 
-const VERSION = "pahina-v2.3.0";
+const VERSION = "pahina-v2.4.0";
 const SHARE_CACHE = "pahina-shared-files";
 
 const APP_FILES = [

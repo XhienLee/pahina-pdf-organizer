@@ -23,7 +23,8 @@ const MAX_WIDTH = 1100,
   READ_LINE = 0.35; // the page across this line of the view is "the current page"
 
 let zoom = 1,
-  fitMode = "width", // "width", "whole", or "" after zooming by hand
+  fitMode = "whole", // "width", "whole", or "" after zooming by hand
+  heldFit = false, // true while a tool is open, so its bar does not resize the pages
   curId = null, // id of the current page
   guardY = null, // scroll position we set ourselves (so it doesn't change the page)
   locked = false, // true while a tool drags, so the page can't change under it
@@ -472,7 +473,22 @@ export function wholePage() {
   if (currentPage()) setZoom(minZoom(currentPage()), "whole");
 }
 
+// While a tool is open its options bar takes room at the top. Instead of
+// shrinking "Whole page" to match, the pages keep their size until it closes.
+export function holdFit(on) {
+  if (on) {
+    if (fitMode === "whole") {
+      heldFit = true;
+      fitMode = "";
+    }
+  } else if (heldFit) {
+    heldFit = false;
+    if (fitMode === "") wholePage();
+  }
+}
+
 export function setZoom(z, mode = "") {
+  heldFit = false;
   fitMode = mode;
   zoom = z;
   if (!currentPage() || !curRec()) {
