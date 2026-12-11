@@ -32,7 +32,15 @@ should be no red errors.
 - [ ] Android: share a PDF from Gmail or Files. Pahina opens with the file loaded.
 - [ ] Windows or ChromeOS: right-click a PDF, Open with, Pahina. It opens loaded.
 
+### Page view
+- [ ] All pages stack in one column that scrolls with the window (one scrollbar). The page number
+      box follows the scroll, and typing a number jumps to that page.
+- [ ] Zoom and tool rows stay at the top, page actions and Save stay at the bottom, and the strip
+      stays on the left with its own scroll. On a phone the top rows scroll away.
+- [ ] A 100+ page PDF scrolls smoothly; far pages are only drawn when near the screen.
+
 ### Page tools
+- [ ] Scroll to a later page and use a tool there. It works on the page under the pointer.
 - [ ] Crop a page. The saved PDF shows only that part, and its text is selectable.
 - [ ] Sign a page with a drawn, typed and uploaded signature. They land where placed,
       including on a rotated page and a page the file itself rotates.

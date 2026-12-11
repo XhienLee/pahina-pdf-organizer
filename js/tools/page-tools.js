@@ -12,7 +12,7 @@
 import { state, render } from "../core/state.js";
 import { $, $$ } from "../core/dom.js";
 import { pointOnPage } from "../view/overlay.js";
-import { currentPage, setExtraPainter, refreshOverlay } from "../view/page-view.js";
+import { currentPage, setExtraPainter, refreshOverlay, pickPage, lockCurrent, viewRect } from "../view/page-view.js";
 
 const tools = {};
 let pressed = false;
@@ -28,8 +28,8 @@ export function setTool(name) {
   const tool = state.tool && tools[state.tool];
   $$("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === state.tool));
   Object.keys(tools).forEach((k) => ($("#" + tools[k].panel).hidden = k !== state.tool));
-  $("#pbox").classList.toggle("tooling", !!tool);
-  $("#pbox").dataset.tool = state.tool || "";
+  $("#pages").classList.toggle("tooling", !!tool);
+  $("#pages").dataset.tool = state.tool || "";
   setExtraPainter(tool && tool.paint ? tool.paint : null);
   if (tool && tool.enter) tool.enter();
   // Tools work in Page view.
@@ -42,27 +42,33 @@ export function setTool(name) {
 export function setupPageTools() {
   $$("[data-tool]").forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
   $$("[data-tool-done]").forEach((b) => (b.onclick = () => setTool(null)));
-  const layer = $("#ov");
-  const pt = (e) => pointOnPage(e, $("#pbox"), currentPage().rot);
-  layer.addEventListener("pointerdown", (e) => {
-    const tool = state.tool && tools[state.tool];
-    if (!tool || !currentPage() || e.button > 0) return;
+  // Every page has its own overlay; the tool works on the page the pointer
+  // went down on. Events are caught here, on the column of pages.
+  const area = $("#pages");
+  let box = null; // the page being worked on
+  const pt = (e) => pointOnPage(e, box, currentPage().rot);
+  area.addEventListener("pointerdown", (e) => {
+    const tool = state.tool && tools[state.tool],
+      layer = e.target.closest(".ov");
+    if (!tool || !layer || e.button > 0) return;
+    box = pickPage(layer);
+    if (!box || !currentPage()) return;
     e.preventDefault();
     pressed = true;
+    lockCurrent(true);
     try {
       layer.setPointerCapture(e.pointerId);
     } catch (_) {}
     tool.down(pt(e), e);
   });
-  // While dragging near the top or bottom of the view, the page scrolls,
-  // so a box can reach parts of the page that are out of sight.
+  // While dragging near the edge of the view, the page scrolls, so a box
+  // can reach parts of the page that are out of sight.
   let lastMove = null,
     scroller = 0;
   const autoScroll = () => {
     const tool = state.tool && tools[state.tool];
     if (!pressed || !lastMove || !tool) return;
-    const stage = $("#stage"),
-      r = stage.getBoundingClientRect(),
+    const r = viewRect(),
       y = lastMove.clientY,
       x = lastMove.clientX,
       edge = 48;
@@ -73,14 +79,14 @@ export function setupPageTools() {
     if (x < r.left + edge) dx = -Math.ceil((r.left + edge - x) / 3);
     else if (x > r.right - edge) dx = Math.ceil((x - (r.right - edge)) / 3);
     if (dx || dy) {
-      const top = stage.scrollTop,
-        left = stage.scrollLeft;
-      stage.scrollTop += dy;
-      stage.scrollLeft += dx;
-      if (stage.scrollTop !== top || stage.scrollLeft !== left) tool.move(pt(lastMove), lastMove);
+      const top = window.scrollY,
+        left = area.scrollLeft;
+      window.scrollBy(0, dy);
+      area.scrollLeft += dx;
+      if (window.scrollY !== top || area.scrollLeft !== left) tool.move(pt(lastMove), lastMove);
     }
   };
-  layer.addEventListener("pointermove", (e) => {
+  area.addEventListener("pointermove", (e) => {
     const tool = state.tool && tools[state.tool];
     if (!tool || !pressed || !currentPage()) return;
     lastMove = e;
@@ -95,12 +101,13 @@ export function setupPageTools() {
     if (!pressed) return;
     pressed = false;
     if (tool && currentPage()) tool.up(pt(e), e);
+    lockCurrent(false);
   };
-  layer.addEventListener("pointerup", end);
-  layer.addEventListener("pointercancel", end);
-  layer.addEventListener("dblclick", (e) => {
+  area.addEventListener("pointerup", end);
+  area.addEventListener("pointercancel", end);
+  area.addEventListener("dblclick", (e) => {
     const tool = state.tool && tools[state.tool];
-    if (tool && tool.dblclick) tool.dblclick(e);
+    if (tool && tool.dblclick && e.target.closest(".ov")) tool.dblclick(e);
   });
   document.addEventListener("keydown", (e) => {
     const tool = state.tool && tools[state.tool];

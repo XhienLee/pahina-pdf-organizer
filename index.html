@@ -174,7 +174,8 @@
 
         <div id="focus">
           <div id="strip" role="list" aria-label="Pages"></div>
-          <div>
+          <div class="pmain">
+            <div class="ptop" id="ptop">
             <div class="zbar">
               <button class="btn quiet" id="zout" aria-label="Zoom out" title="Zoom out (-)">−</button
               ><span id="zpct">100%</span
@@ -243,19 +244,15 @@
               ><button class="link" data-help="h-redact">How redaction works</button>
             </div>
 
-            <div id="stage">
-              <div id="hold">
-                <div id="pbox">
-                  <img id="big" alt="Selected page" draggable="false" />
-                  <div id="tl" class="tl"></div>
-                  <div id="ov" class="ov"></div>
-                </div>
-              </div>
             </div>
+
+            <div id="pages" aria-label="Pages"></div>
             <div class="fbar">
               <span class="fgroup nav" role="group" aria-label="Go to page">
                 <button class="btn quiet ib" id="fprev" aria-label="Previous page" title="Previous page (Left arrow)" data-icon="left"></button
-                ><span id="fpos"></span
+                ><span id="fpos"><label for="fnum">Page</label
+                ><input id="fnum" type="number" min="1" inputmode="numeric" autocomplete="off" aria-label="Page number" />
+                <span class="of">of <span id="ftotal"></span></span></span
                 ><button class="btn quiet ib" id="fnext" aria-label="Next page" title="Next page (Right arrow)" data-icon="right"></button>
               </span>
               <span class="fgroup edit" role="toolbar" aria-label="Change this page">
@@ -305,17 +302,20 @@
           <h4>Page view and Grid</h4>
           <p>
             Grid shows every page at once and opens when you add two or more
-            files. Page view shows one page large with a strip beside it; the
-            strip marks where each file starts. Use the chevrons beside the
-            page number, or the Left and Right arrow keys, to go to another
-            page. Double-click a page in Grid to open it in Page view.
+            files. Page view stacks every page in one column that scrolls with
+            the window, with a strip of pages beside it; the strip marks where
+            each file starts. The page number follows your scrolling. Type a
+            number in it, press a page in the strip, use the chevrons, or the
+            Left and Right arrow keys, to go to another page. Double-click a
+            page in Grid to open it in Page view.
           </p>
         </article>
         <article>
           <h4>Zoom and copy text</h4>
           <p>
-            Fit width shows the page as wide as the view; scroll down for the
-            rest. Whole page shows all of it at once. − and + zoom up to 500%
+            Fit width shows each page as wide as the view; scroll down for the
+            rest. Whole page fits a page in the view at once. Zoom applies to
+            every page. − and + zoom up to 500%
             (or hold Ctrl and use the mouse wheel). Drag over the page to
             select text, then copy it. Ctrl+A over the page selects only that
             page. This works on pages with real text, and on scanned pages
