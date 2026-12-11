@@ -256,6 +256,7 @@ test.describe("page tools", () => {
     await add(page, [pdf("a.pdf", await textPdf(3))], 3);
     await page.click('[data-tool="crop"]');
     await page.selectOption("#cropscope", "all");
+    await page.click("#zwhole"); // the whole page in view, so the drag stays inside it
     await dragOnPage(page, 0.1, 0.1, 0.9, 0.5);
     let out = await inspect(page, (await save(page)).bytes);
     expect(out.pages.every((p) => p.view[3] - p.view[1] < 842 * 0.45)).toBe(true);

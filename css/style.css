@@ -956,8 +956,12 @@ img{-webkit-user-drag:none;user-select:none}.card,.st{-webkit-touch-callout:none
   gap: 8px;
 }
 .toolpanel .note {
-  flex-basis: 100%;
+  flex: 1 1 260px;
   font-weight: 400;
+}
+.toolpanel {
+  padding: 8px 14px;
+  row-gap: 6px;
 }
 
 /* Overlay on the big page: crop, marks and redaction boxes */
