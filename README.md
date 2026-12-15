@@ -302,15 +302,8 @@ first time you press Start, until you host those files yourself.
 
 Copyright (C) 2026 XhienLee
 
-Pahina is free software: you can redistribute it and/or modify it under the
-terms of the GNU Affero General Public License as published by the Free
-Software Foundation, either version 3 of the License, or (at your option) any
-later version. It is distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE)
-for the full text.
-
-In short: you can use, change and host Pahina, even commercially. If you put a
-changed version online, you must offer its source code to its users under the
-same license, for example with a link like the one on the Help page.
+Pahina is released under the MIT License. You can use, change, host and share
+it, even commercially. See [LICENSE](LICENSE) for the full text.
 
 ## Credits
 
